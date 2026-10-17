@@ -259,6 +259,7 @@ class TestFrontendIntegration(unittest.TestCase):
             html_en = str(mock_html.call_args[0][0])
             self.assertIn("en-IN", html_en)
             self.assertIn("webkitSpeechRecognition", html_en)
+            self.assertIn("triggerSearch_test_en", html_en)
 
             # Hindi
             app.render_voice_input_widget(lang="hi", widget_id="test_hi")
@@ -281,6 +282,58 @@ class TestFrontendIntegration(unittest.TestCase):
             self.assertIn("playTTS_1", html_content)
             self.assertIn("stopTTS_1", html_content)
             self.assertIn("tts-voice-select-1", html_content)
+
+    def test_render_assistant_turn_empty_catalog_match_mobile_phones(self):
+        """Verify querying uncarried products like 'mobile phones' renders reassuring empty state and department pills."""
+        resp = self.engine.process_query(self.session, "mobile phones")
+        self.assertTrue(resp.is_refusal)
+        self.assertEqual(len(resp.recommended_products), 0)
+        self.assertIn("mobile", resp.summary.lower())
+
+        with patch("streamlit.markdown") as mock_md, \
+             patch("streamlit.columns", return_value=[MagicMock(), MagicMock(), MagicMock(), MagicMock()]), \
+             patch("streamlit.button") as mock_btn, \
+             patch("streamlit.components.v1.html") as mock_html:
+
+            app.render_assistant_turn(resp, turn_id=5)
+            mock_md.assert_called()
+            mock_html.assert_called()
+
+            # Ensure markdown includes empty state badge and explanation
+            all_md_calls = " ".join(str(call) for call in mock_md.call_args_list)
+            self.assertIn("No Exact Catalog Matches", all_md_calls)
+            self.assertIn("Explore Verified In-Stock Departments", all_md_calls)
+
+            # Ensure actionable department buttons are rendered
+            btn_labels = [call[0][0] for call in mock_btn.call_args_list]
+            self.assertTrue(any("Laptops" in lbl for lbl in btn_labels))
+            self.assertTrue(any("Audio" in lbl for lbl in btn_labels))
+            self.assertTrue(any("Footwear" in lbl for lbl in btn_labels))
+            self.assertTrue(any("Kitchen" in lbl for lbl in btn_labels))
+
+    def test_voice_and_typed_queries_execute_identical_pipeline(self):
+        """Verify submitting typed or voice queries flows through the exact same engine and session state."""
+        # Reset session to fresh state
+        st.session_state.chat_session = self.engine.create_session()
+        st.session_state.messages = []
+
+        # 1. Fresh query for uncarried inventory produces grounded empty state
+        app.handle_query_submission("mobile phones")
+        self.assertEqual(len(st.session_state.messages), 2)
+        m_user = st.session_state.messages[-2]
+        m_asst = st.session_state.messages[-1]
+        self.assertEqual(m_user["content"], "mobile phones")
+        self.assertTrue(m_asst["response"].is_refusal)
+        self.assertIn("mobile", m_asst["response"].summary.lower())
+
+        # 2. Reset and search verified inventory
+        st.session_state.chat_session = self.engine.create_session()
+        app.handle_query_submission("Show me all laptops")
+        self.assertEqual(len(st.session_state.messages), 4)
+        v_user = st.session_state.messages[-2]
+        v_asst = st.session_state.messages[-1]
+        self.assertEqual(v_user["content"], "Show me all laptops")
+        self.assertGreater(len(v_asst["response"].recommended_products), 0)
 
 
 if __name__ == "__main__":

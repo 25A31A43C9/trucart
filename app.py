@@ -702,9 +702,62 @@ def render_product_card_ui(
 
 
 def render_assistant_turn(resp: AssistantResponse, turn_id: Any = 0):
-    """Render assistant turn separating verified matches, refusals, clarifications, and citations."""
+    """Render assistant turn separating verified matches, empty-result department guidance, policy refusals, and clarifications."""
     lang = get_current_lang()
-    if resp.is_refusal:
+
+    # Differentiate missing product / zero-match queries from policy boundary refusals
+    has_policy_citations = any(c.claim_type == ClaimType.REFUSAL and c.citations for c in resp.claims)
+    is_empty_catalog_match = resp.is_refusal and not has_policy_citations
+
+    if is_empty_catalog_match:
+        # Reassuring, helpful empty state card with department guidance
+        st.markdown(
+            f"""
+            <div class="assistant-card" style="border-left: 4px solid #84CC16; background: #FFFFFF;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                    <div style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.75rem; font-weight:700; color:#3F6212; background:#F7FEE7; border:1px solid #D9F99D; padding:0.2rem 0.65rem; border-radius:9999px;">
+                        {t("badge_no_matches", lang)}
+                    </div>
+                    <span style="font-size:0.75rem; font-weight:600; color:#737780;">{t("zero_hallucinations", lang)}</span>
+                </div>
+                <div style="font-size:1.05rem; font-weight:700; color:#121316; margin-bottom:0.35rem;">
+                    {t("empty_state_title", lang)}
+                </div>
+                <div style="font-size:0.95rem; color:#121316; line-height:1.55; margin-bottom:0.6rem;">
+                    {resp.summary}
+                </div>
+                <div style="font-size:0.83rem; color:#4B4E54; line-height:1.45;">
+                    {t("empty_state_desc", lang)}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        # Actionable department exploration pills
+        st.markdown(
+            f"<div style='font-size:0.83rem; font-weight:700; color:#121316; margin-top:0.65rem; margin-bottom:0.35rem;'>{t('explore_categories_label', lang)}</div>",
+            unsafe_allow_html=True,
+        )
+        c_em1, c_em2, c_em3, c_em4 = st.columns(4)
+        with c_em1:
+            if st.button(t("cat_laptops", lang), key=f"btn_em_lap_{turn_id}", use_container_width=True):
+                handle_query_submission("Show me all laptops")
+                st.rerun()
+        with c_em2:
+            if st.button(t("cat_audio", lang), key=f"btn_em_aud_{turn_id}", use_container_width=True):
+                handle_query_submission("Show me audio and headphones")
+                st.rerun()
+        with c_em3:
+            if st.button(t("cat_footwear", lang), key=f"btn_em_ftw_{turn_id}", use_container_width=True):
+                handle_query_submission("Show me running shoes and footwear")
+                st.rerun()
+        with c_em4:
+            if st.button(t("cat_kitchen", lang), key=f"btn_em_ktc_{turn_id}", use_container_width=True):
+                handle_query_submission("Show me kitchen coffee appliances")
+                st.rerun()
+
+    elif resp.is_refusal:
         st.markdown(
             f"""
             <div class="assistant-card" style="border-left: 4px solid #DC2626;">
@@ -773,9 +826,10 @@ def render_assistant_turn(resp: AssistantResponse, turn_id: Any = 0):
                     for cit in f.citations:
                         st.caption(f"  {t('verified_truth_citation', lang, citation=cit.to_citation_str())}")
 
-        # Browser-native Text-To-Speech (TTS) Voice Controls (Explicit playback only, never autoplays)
-        clean_speech_text = resp.summary.replace('"', '\\"').replace("'", "\\'").replace("\n", " ")
-        render_voice_response_controls(clean_speech_text, turn_id=turn_id, lang=lang)
+    # Browser-native Text-To-Speech (TTS) Voice Controls (Explicit playback only, never autoplays)
+    # Available for all responses so users can listen to explanations, refusals, and product matches!
+    clean_speech_text = resp.summary.replace('"', '\\"').replace("'", "\\'").replace("\n", " ")
+    render_voice_response_controls(clean_speech_text, turn_id=turn_id, lang=lang)
 
 
 def render_voice_response_controls(text_to_speak: str, turn_id: Any = 0, lang: str = "en"):
@@ -890,7 +944,7 @@ def render_voice_response_controls(text_to_speak: str, turn_id: Any = 0, lang: s
 def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
     """
     Renders browser-supported Web Speech Recognition microphone component.
-    Fills transcript into search input and allows one-click execution.
+    Fills transcript into search pipeline, shows clear UI states, and auto-submits.
     Gracefully notifies on permission denial, recognition error, or unsupported browser.
     """
     voice_locale = "en-IN" if lang == "en" else ("hi-IN" if lang == "hi" else "te-IN")
@@ -899,12 +953,12 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
     voice_html = f"""
     <div style="font-family:'Plus Jakarta Sans',sans-serif; margin: 0.25rem 0;">
         <div style="display:flex; align-items:center; gap:0.5rem; justify-content:center;">
-            <button id="mic-btn-{widget_id}" onclick="toggleRecognition_{widget_id}()" title="{listen_tooltip}" style="background:#FFFFFF; border:1.5px solid #84CC16; color:#121316; border-radius:9999px; padding:0.35rem 0.85rem; font-size:0.83rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:0.4rem; box-shadow:0 1px 4px rgba(132,204,22,0.2);">
+            <button id="mic-btn-{widget_id}" onclick="toggleRecognition_{widget_id}()" title="{listen_tooltip}" style="background:#FFFFFF; border:1.5px solid #84CC16; color:#121316; border-radius:9999px; padding:0.35rem 0.95rem; font-size:0.83rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:0.45rem; box-shadow:0 1px 4px rgba(132,204,22,0.2); transition:all 0.15s ease;">
                 <span id="mic-icon-{widget_id}">🎤</span>
                 <span id="mic-text-{widget_id}">{listen_tooltip}</span>
             </button>
         </div>
-        <div id="mic-status-{widget_id}" style="text-align:center; font-size:0.78rem; color:#4B4E54; margin-top:0.35rem; min-height:1.2rem;"></div>
+        <div id="mic-status-{widget_id}" style="text-align:center; font-size:0.8rem; color:#4B4E54; margin-top:0.4rem; min-height:1.4rem;"></div>
     </div>
 
     <script>
@@ -917,10 +971,30 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
         var iconEl = document.getElementById("mic-icon-{widget_id}");
         var textEl = document.getElementById("mic-text-{widget_id}");
 
+        window.triggerSearch_{widget_id} = function(query) {{
+            if (!query || !query.trim()) return;
+            var cleanQ = query.trim();
+            try {{
+                var parentUrl = new URL(window.parent.location.href);
+                parentUrl.searchParams.set('vq', cleanQ);
+                window.parent.location.href = parentUrl.toString();
+            }} catch(err) {{
+                try {{
+                    var inputs = window.parent.document.querySelectorAll('input[type="text"]');
+                    if (inputs && inputs.length > 0) {{
+                        var target = inputs[inputs.length - 1];
+                        target.value = cleanQ;
+                        target.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                        target.focus();
+                    }}
+                }} catch(e) {{}}
+            }}
+        }};
+
         if (!SpeechRec) {{
             if (btnEl) {{
                 btnEl.onclick = function() {{
-                    if (statusEl) statusEl.innerHTML = "<span style='color:#991B1B;'>⚠️ Browser speech recognition not supported. Use keyboard search.</span>";
+                    if (statusEl) statusEl.innerHTML = "<span style='color:#991B1B;'>⚠️ Browser speech recognition not supported. Please use the search bar.</span>";
                 }};
             }}
             return;
@@ -934,7 +1008,10 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
         recognition.onstart = function() {{
             isListening = true;
             if (statusEl) statusEl.innerHTML = "<span style='color:#3F6212; font-weight:600;'>🟢 Listening in {voice_locale}... Speak your shopping query now.</span>";
-            if (btnEl) btnEl.style.background = "#F7FEE7";
+            if (btnEl) {{
+                btnEl.style.background = "#F7FEE7";
+                btnEl.style.borderColor = "#65A30D";
+            }}
             if (iconEl) iconEl.innerText = "🔴";
             if (textEl) textEl.innerText = "Listening...";
         }};
@@ -942,18 +1019,15 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
         recognition.onresult = function(event) {{
             var transcript = event.results[0][0].transcript;
             if (transcript && transcript.trim()) {{
-                if (statusEl) statusEl.innerHTML = "<b>Transcribed:</b> \\"" + transcript + "\\"";
-                
-                // Try to find the Streamlit input field and fill it
-                try {{
-                    var inputs = window.parent.document.querySelectorAll('input[type="text"]');
-                    if (inputs && inputs.length > 0) {{
-                        var target = inputs[inputs.length - 1]; // active search bar
-                        target.value = transcript;
-                        target.dispatchEvent(new Event('input', {{ bubbles: true }}));
-                        target.focus();
-                    }}
-                }} catch(e) {{}}
+                var cleanQ = transcript.trim();
+                if (statusEl) {{
+                    var safeQ = cleanQ.replace(/"/g, '&quot;');
+                    statusEl.innerHTML = "<span style='color:#3F6212; font-weight:700;'>✅ Transcribed:</span> \\"" + safeQ + "\\" &nbsp;&bull;&nbsp; <button onclick=\\"triggerSearch_{widget_id}('" + encodeURIComponent(cleanQ) + "')\\" style='background:#121316; color:#FFFFFF; border:none; padding:2px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; cursor:pointer;'>Search Now ↵</button>";
+                }}
+                // Auto-submit search query after brief visual confirmation
+                setTimeout(function() {{
+                    window.triggerSearch_{widget_id}(cleanQ);
+                }}, 400);
             }} else {{
                 if (statusEl) statusEl.innerHTML = "<span style='color:#737780;'>Empty speech input received.</span>";
             }}
@@ -977,7 +1051,10 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
         }};
 
         function resetBtn() {{
-            if (btnEl) btnEl.style.background = "#FFFFFF";
+            if (btnEl) {{
+                btnEl.style.background = "#FFFFFF";
+                btnEl.style.borderColor = "#84CC16";
+            }}
             if (iconEl) iconEl.innerText = "🎤";
             if (textEl) textEl.innerText = "{listen_tooltip}";
         }}
@@ -996,7 +1073,7 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
     }})();
     </script>
     """
-    components.html(voice_html, height=65)
+    components.html(voice_html, height=72)
 
 
 def render_top_navigation():
@@ -1185,6 +1262,15 @@ def render_auth_view():
 if st.session_state.authenticated_user is None:
     render_auth_view()
 else:
+    # Intercept incoming voice query parameter and execute through standard search pipeline
+    if "vq" in st.query_params and st.query_params["vq"]:
+        vq_val = st.query_params["vq"]
+        del st.query_params["vq"]
+        vq_str = vq_val[0] if isinstance(vq_val, list) else str(vq_val)
+        if vq_str.strip():
+            handle_query_submission(vq_str.strip())
+            st.rerun()
+
     render_top_navigation()
     lang = get_current_lang()
 

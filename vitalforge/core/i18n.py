@@ -131,6 +131,12 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "cat_footwear": "👟 Footwear (2 SKUs)",
         "cat_kitchen": "☕ Kitchen (2 SKUs)",
 
+        # Empty state & Zero match exploration
+        "badge_no_matches": "🔍 No Exact Catalog Matches",
+        "empty_state_title": "We couldn't find items matching your request",
+        "empty_state_desc": "TruCart strictly guarantees 100% verified, in-stock products backed by factual catalogue specifications. We do not invent mock inventory. Explore our verified active departments below:",
+        "explore_categories_label": "Explore Verified In-Stock Departments:",
+
         # Voice & Speech Controls
         "voice_input_tooltip": "🎤 Voice Search (Speak naturally)",
         "voice_unsupported": "Speech recognition is not supported in this browser. Please use keyboard input.",
@@ -245,6 +251,12 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "cat_footwear": "👟 जूते / फुटवियर (2 SKUs)",
         "cat_kitchen": "☕ रसोई उपकरण (2 SKUs)",
 
+        # Empty state & Zero match exploration
+        "badge_no_matches": "🔍 कोई सटीक कैटलॉग मिलान नहीं मिला",
+        "empty_state_title": "आपकी खोज से मेल खाने वाले उत्पाद नहीं मिले",
+        "empty_state_desc": "TruCart केवल 100% सत्यापित, वास्तविक विनिर्देशों वाले इन-स्टॉक उत्पादों की अनुशंसा करता है। हम कभी भी नकली इन्वेंट्री नहीं बनाते हैं। हमारे सत्यापित विभागों को देखें:",
+        "explore_categories_label": "सत्यापित इन-स्टॉक विभाग देखें:",
+
         # Voice & Speech Controls
         "voice_input_tooltip": "🎤 वॉइस सर्च (स्वाभाविक रूप से बोलें)",
         "voice_unsupported": "इस ब्राउज़र में स्पीच रिकग्निशन समर्थित नहीं है। कृपया कीबोर्ड का उपयोग करें।",
@@ -358,6 +370,12 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "cat_audio": "🎧 ఆడియో గేర్ (3 SKUs)",
         "cat_footwear": "👟 పాదరక్షలు (2 SKUs)",
         "cat_kitchen": "☕ కిచెన్ ఉపకరణాలు (2 SKUs)",
+
+        # Empty state & Zero match exploration
+        "badge_no_matches": "🔍 ఖచ్చితమైన కేటలాగ్ సరిపోలికలు కనుగొనబడలేదు",
+        "empty_state_title": "ఈ శోధనకు సరిపోలే ఉత్పత్తులు కనుగొనబడలేదు",
+        "empty_state_desc": "TruCart కేవలం 100% ధృవీకరించబడిన, వాస్తవ కేటలాగ్ వివరణలతో కూడిన ఇన్-స్టాక్ ఉత్పత్తులను మాత్రమే సిఫార్సు చేస్తుంది. క్రింద మా ధృవీకరించబడిన విభాగాలను అన్వేషించండి:",
+        "explore_categories_label": "ధృవీకరించబడిన ఇన్-స్టాక్ విభాగాలను అన్వేషించండి:",
 
         # Voice & Speech Controls
         "voice_input_tooltip": "🎤 వాయిస్ సెర్చ్ (సహజంగా మాట్లాడండి)",
