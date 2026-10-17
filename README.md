@@ -139,7 +139,7 @@ python -m vitalforge.cli --query "How long do I have to return an item?"
 python -m vitalforge.cli --query "Show me laptops under ₹30,000" --json
 ```
 
-### 5.5 Running All Unit & Integration Tests (83 Tests)
+### 5.5 Running All Unit & Integration Tests (97 Tests)
 ```bash
 # Using standard library unittest
 python -m unittest discover -s tests -v
@@ -174,6 +174,17 @@ VitalForge R3 implements a dual-mode authentication architecture:
 3. **User-Level Data Segregation**:
    - Customer bookmarks (`saved_products`), preferences, and session tokens are strictly scoped to the authenticated `user_id`.
    - User A cannot view, mutate, or access User B's saved items or shopping context.
+
+### 5.8 Multilingual Interface Support (English, Hindi, Telugu)
+VitalForge R3 features built-in internationalization (`vitalforge.core.i18n`) tailored for diverse Indian retail shoppers:
+- **Supported Languages**:
+  - **English (`en`)**: Default interface language.
+  - **हिन्दी (`hi`)**: Full Hindi interface translation.
+  - **తెలుగు (`te`)**: Full Telugu interface translation.
+- **Coverage**: Navigation, authentication portal, hero discovery cards, product card actions ("Save" / "Compare"), active constraint summaries, verified policy drawers, and error messages.
+- **Immediate Switching**: Changing languages updates the UI immediately without logging out the customer or resetting active multi-turn shopping dialogue.
+- **Persistent Preferences**: Selected language is persisted in the authenticated user's isolated storage profile and automatically restored upon next sign-in. Guests default to session state.
+- **Strict Grounding Integrity**: Product names (`prod.name`), prices (`₹1,24,990.00`), SKUs (`VF-LAP-001`), and citation tokens (`[CATALOG:SKU#field]`, `[POLICY:SEC#clause]`) are never corrupted or machine-translated; they remain strictly factual and grounded in the genuine truth store.
 
 ---
 
