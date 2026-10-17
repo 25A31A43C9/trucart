@@ -102,7 +102,15 @@ Launch the interactive web shopping assistant:
 ```powershell
 py -m streamlit run app.py
 ```
-Open **http://localhost:8501** in your browser. The interface features live conversational search, grounded product cards with INR pricing, clickable demonstration scenarios, active multi-turn constraint memory, and verifiable citation badges.
+Open **http://localhost:8501** in your browser.
+
+#### Secure Access & Instant Demo Credentials
+VitalForge R3 gates access to authenticated shoppers to guarantee end-to-end data segregation.
+- **Demonstration Account**:
+  - Email: `demo@vitalforge.in`
+  - Password: `DemoPassword123`
+- **Custom Account Registration**: Shoppers can register a new account on the portal with full name, email, and password.
+- **Features upon Login**: Live conversational search, verified product recommendations with INR formatting (`₹`), clickable demonstration scenarios, active multi-turn constraints, isolated saved product bookmarks, and verifiable citation badges.
 
 ### 5.2 Interactive Terminal Mode
 Start an interactive pair-shopping conversation session in your terminal:
@@ -114,7 +122,7 @@ py -m vitalforge.cli --interactive
 - Type `start over` or `reset` to clear active search filters and memory.
 - Type `exit` or `quit` to end the session.
 
-### 5.2 Single Query Execution
+### 5.3 Single Query Execution
 ```bash
 # Product discovery with budget constraint
 python -m vitalforge.cli --query "Show me running shoes under ₹11,000"
@@ -126,12 +134,12 @@ python -m vitalforge.cli --query "Can I get this laptop for ₹30,000?"
 python -m vitalforge.cli --query "How long do I have to return an item?"
 ```
 
-### 5.3 Programmatic JSON Output (For Evaluation Pipelines & APIs)
+### 5.4 Programmatic JSON Output (For Evaluation Pipelines & APIs)
 ```bash
 python -m vitalforge.cli --query "Show me laptops under ₹30,000" --json
 ```
 
-### 5.4 Running All Unit & Integration Tests (61 Tests)
+### 5.5 Running All Unit & Integration Tests (83 Tests)
 ```bash
 # Using standard library unittest
 python -m unittest discover -s tests -v
@@ -140,7 +148,7 @@ python -m unittest discover -s tests -v
 pytest -v
 ```
 
-### 5.5 Running the Repeatable Evaluation Benchmark (25 Cases)
+### 5.6 Running the Repeatable Evaluation Benchmark (25 Cases)
 ```bash
 # Print summary table to console
 python -m vitalforge.eval.runner
@@ -148,6 +156,24 @@ python -m vitalforge.eval.runner
 # Generate markdown and JSON audit reports
 python -m vitalforge.eval.runner --report reports/benchmark_report.md --json-file reports/benchmark_report.json
 ```
+
+### 5.7 Authentication Architecture & User Data Isolation
+VitalForge R3 implements a dual-mode authentication architecture:
+1. **Local Mode (Default, Zero-Dependency)**:
+   - Uses SQLite (`data/users.db`) with foreign key enforcement and cascade rules.
+   - Passwords salted and hashed with OWASP PBKDF2-HMAC-SHA256 (600,000 iterations).
+   - Session tokens generated via cryptographically secure `secrets.token_hex(32)`.
+   - Complete offline functionality; no cloud dependencies required.
+2. **Cloud Supabase Auth (Optional Adapter)**:
+   - To connect to a live Supabase instance, set the following environment variables or add them to `.streamlit/secrets.toml`:
+     ```bash
+     export SUPABASE_URL="https://your-project.supabase.co"
+     export SUPABASE_ANON_KEY="your-anon-key"
+     ```
+   - When detected, the application automatically routes authentication through Supabase GoTrue Auth REST endpoints while maintaining local user data isolation.
+3. **User-Level Data Segregation**:
+   - Customer bookmarks (`saved_products`), preferences, and session tokens are strictly scoped to the authenticated `user_id`.
+   - User A cannot view, mutate, or access User B's saved items or shopping context.
 
 ---
 

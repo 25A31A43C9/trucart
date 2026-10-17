@@ -148,6 +148,61 @@ class TestFrontendIntegration(unittest.TestCase):
         self.assertIn(f"btn_save_{recommended_sku}_t1_p0", save_keys[0])
         self.assertIn(f"btn_save_{recommended_sku}_t3_p0", save_keys[1])
 
+    def test_render_auth_view_displays_signin_and_register_tabs(self):
+        """Verify unauthenticated portal displays Sign In and Create Account tabs with form inputs."""
+        with patch("streamlit.markdown") as mock_md, \
+             patch("streamlit.tabs", return_value=[MagicMock(), MagicMock()]) as mock_tabs, \
+             patch("streamlit.form", return_value=MagicMock()):
+            app.render_auth_view()
+            mock_tabs.assert_called_once()
+            call_tabs = mock_tabs.call_args[0][0]
+            self.assertTrue(any("Sign In" in t for t in call_tabs))
+            self.assertTrue(any("Create Account" in t for t in call_tabs))
+            mock_md.assert_called()
+
+    def test_logout_user_clears_credentials_and_state(self):
+        """Verify logout revokes session and clears all session memory and saved items."""
+        from vitalforge.auth.models import User
+        st.session_state.authenticated_user = User(id="u-test-99", email="logout@vitalforge.in", name="Logout Test")
+        st.session_state.session_token = "mock-token-xyz"
+        st.session_state.messages = [{"role": "user", "content": "hello"}]
+        st.session_state.saved_products = {"VF-LAP-001": MagicMock()}
+
+        with patch("streamlit.rerun"):
+            app.logout_user()
+
+        self.assertIsNone(st.session_state.authenticated_user)
+        self.assertIsNone(st.session_state.session_token)
+        self.assertEqual(len(st.session_state.messages), 0)
+        self.assertEqual(len(st.session_state.saved_products), 0)
+
+    def test_toggle_save_product_persists_to_user_isolated_storage(self):
+        """Verify saving products persists into the authenticated user's isolated record."""
+        reg_res = app.auth_provider.register(
+            email="isolated@vitalforge.in",
+            password="StrongPassword123",
+            name="Isolated Customer",
+        )
+        test_user = reg_res.user if reg_res.success else app.auth_provider.store.get_user_by_email("isolated@vitalforge.in")[0]
+        st.session_state.authenticated_user = test_user
+        st.session_state.saved_products = {}
+
+        prod = self.engine.catalog_repo.get_all()[0]
+        with patch("streamlit.rerun"):
+            app.toggle_save_product(prod)
+            self.assertIn(prod.sku, st.session_state.saved_products)
+
+            # Check that user data was persisted to auth provider store
+            saved_in_store = app.auth_provider.get_user_data(test_user.id, "saved_products")
+            self.assertIsNotNone(saved_in_store)
+            self.assertIn(prod.sku, saved_in_store)
+
+            # Toggle off
+            app.toggle_save_product(prod)
+            self.assertNotIn(prod.sku, st.session_state.saved_products)
+            saved_after_removal = app.auth_provider.get_user_data(test_user.id, "saved_products")
+            self.assertNotIn(prod.sku, saved_after_removal)
+
 
 if __name__ == "__main__":
     unittest.main()

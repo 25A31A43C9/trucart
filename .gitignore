@@ -12,3 +12,8 @@ htmlcov/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Databases & local user stores
+*.db
+data/*.db
+
