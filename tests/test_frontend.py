@@ -203,6 +203,53 @@ class TestFrontendIntegration(unittest.TestCase):
             saved_after_removal = app.auth_provider.get_user_data(test_user.id, "saved_products")
             self.assertNotIn(prod.sku, saved_after_removal)
 
+    def test_top_navigation_language_switching_preserves_conversation(self):
+        """Verify language selector in top navigation switches language without wiping conversation."""
+        from vitalforge.auth.models import User
+        test_user = User(id="u-nav-test", email="navtest@trucart.in", name="Nav Test")
+        st.session_state.authenticated_user = test_user
+        st.session_state.messages = [{"role": "user", "content": "Show me laptops under ₹50,000"}]
+        st.session_state.selected_language = "en"
+
+        with patch("streamlit.columns", return_value=[MagicMock(), MagicMock(), MagicMock()]), \
+             patch("streamlit.selectbox", return_value="हिन्दी (Hindi)"), \
+             patch("streamlit.markdown"), \
+             patch("streamlit.rerun") as mock_rerun, \
+             patch.object(app.auth_provider, "set_user_data") as mock_set_user_data:
+
+            app.render_top_navigation()
+            # Must update selected_language to hi
+            self.assertEqual(st.session_state.selected_language, "hi")
+            # Must save preference for user
+            mock_set_user_data.assert_called_with("u-nav-test", "language", "hi")
+            # Must rerun to refresh UI
+            mock_rerun.assert_called_once()
+            # Shopping conversation context must remain intact
+            self.assertEqual(len(st.session_state.messages), 1)
+            self.assertEqual(st.session_state.messages[0]["content"], "Show me laptops under ₹50,000")
+
+    def test_user_session_and_preference_isolation(self):
+        """Verify two users independently maintain their saved products and language preferences."""
+        user_1_res = app.auth_provider.register("cust1@trucart.in", "Password123", "Customer One")
+        user_2_res = app.auth_provider.register("cust2@trucart.in", "Password123", "Customer Two")
+
+        u1 = user_1_res.user if user_1_res.success else app.auth_provider.store.get_user_by_email("cust1@trucart.in")[0]
+        u2 = user_2_res.user if user_2_res.success else app.auth_provider.store.get_user_by_email("cust2@trucart.in")[0]
+
+        # Customer 1 sets Hindi ('hi') and saves VF-LAP-001
+        app.auth_provider.set_user_data(u1.id, "language", "hi")
+        app.auth_provider.set_user_data(u1.id, "saved_products", ["VF-LAP-001"])
+
+        # Customer 2 sets Telugu ('te') and saves VF-AUD-001
+        app.auth_provider.set_user_data(u2.id, "language", "te")
+        app.auth_provider.set_user_data(u2.id, "saved_products", ["VF-AUD-001"])
+
+        # Assert zero leakage between users
+        self.assertEqual(app.auth_provider.get_user_data(u1.id, "language"), "hi")
+        self.assertEqual(app.auth_provider.get_user_data(u2.id, "language"), "te")
+        self.assertEqual(app.auth_provider.get_user_data(u1.id, "saved_products"), ["VF-LAP-001"])
+        self.assertEqual(app.auth_provider.get_user_data(u2.id, "saved_products"), ["VF-AUD-001"])
+
 
 if __name__ == "__main__":
     unittest.main()
