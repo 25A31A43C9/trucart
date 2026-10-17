@@ -77,7 +77,7 @@ class TestI18nCore(unittest.TestCase):
 
     def test_translation_lookup(self):
         # English
-        self.assertEqual(t("app_title", "en"), "VitalForge R3")
+        self.assertEqual(t("app_title", "en"), "TruCart")
         self.assertEqual(t("logout_button", "en"), "🚪 Log Out")
 
         # Hindi
@@ -119,7 +119,7 @@ class TestI18nCore(unittest.TestCase):
         self.assertEqual(t("non_existent_key_xyz", "hi"), "non_existent_key_xyz")
 
         # Unsupported language code should fallback to English translation
-        self.assertEqual(t("app_title", "fr"), "VitalForge R3")
+        self.assertEqual(t("app_title", "fr"), "TruCart")
         self.assertEqual(t("logout_button", "es"), "🚪 Log Out")
 
 

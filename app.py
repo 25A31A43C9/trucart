@@ -30,46 +30,95 @@ from vitalforge.auth import (
 
 # Page Configuration
 st.set_page_config(
-    page_title="VitalForge R3 — AI Shopping Assistant",
+    page_title="TruCart — Premium AI Commerce Platform",
     page_icon="🛒",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Custom Styling: Minimalist, Trustworthy, Warm Palette
+# Custom Styling: TruCart Modern Minimalist Design System
+# Warm off-white surfaces, deep charcoal/ink typography, restrained electric lime accents (#84CC16 / #4D7C0F / #A3E635)
 DESIGN_SYSTEM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+/* Color Variables & Base Surfaces */
+:root {
+    --tc-bg-canvas: #FAFAF8;
+    --tc-surface-card: #FFFFFF;
+    --tc-sidebar-bg: #F4F4F1;
+    --tc-border-subtle: #E5E6E3;
+    --tc-border-strong: #D1D3CD;
+    --tc-text-primary: #121316;
+    --tc-text-secondary: #4B4E54;
+    --tc-text-muted: #737780;
+    --tc-accent-lime: #84CC16;
+    --tc-accent-lime-light: #F7FEE7;
+    --tc-accent-lime-border: #D9F99D;
+    --tc-accent-lime-dark: #3F6212;
+    --tc-ink-dark: #1E2024;
+}
 
 html, body, [data-testid="stAppViewContainer"] {
-    background-color: #FAF9F6 !important;
-    color: #111827 !important;
+    background-color: #FAFAF8 !important;
+    color: #121316 !important;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
 
 /* Constrain main conversation area to a comfortable editorial reading width */
 .main .block-container {
-    max-width: 860px !important;
-    padding-top: 1.5rem !important;
+    max-width: 900px !important;
+    padding-top: 1rem !important;
     padding-bottom: 5rem !important;
 }
 
 [data-testid="stHeader"] {
-    background-color: rgba(250, 249, 246, 0.96) !important;
-    backdrop-filter: blur(8px);
+    background-color: rgba(250, 250, 248, 0.95) !important;
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #E5E6E3;
+}
+
+/* Top Navigation Bar */
+.trucart-top-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.65rem 0 1rem 0;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #E5E6E3;
+}
+
+.trucart-wordmark {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 800;
+    font-size: 1.45rem;
+    color: #121316;
+    letter-spacing: -0.035em;
+    text-decoration: none;
+}
+
+.trucart-logo-dot {
+    width: 10px;
+    height: 10px;
+    background: #84CC16;
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 0 8px rgba(132, 204, 22, 0.6);
 }
 
 /* Sidebar Styling */
 [data-testid="stSidebar"] {
-    background-color: #F4F1EA !important;
-    border-right: 1px solid #E5E0D5 !important;
+    background-color: #F4F4F1 !important;
+    border-right: 1px solid #E5E6E3 !important;
 }
 
 /* Centered Homepage Hero */
 .hero-wrapper {
     text-align: center;
-    padding: 3.5rem 1rem 1.5rem 1rem;
-    max-width: 680px;
+    padding: 3rem 1rem 1.25rem 1rem;
+    max-width: 720px;
     margin: 0 auto;
 }
 
@@ -77,48 +126,58 @@ html, body, [data-testid="stAppViewContainer"] {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: #166534;
-    background: #DCFCE7;
-    padding: 0.25rem 0.75rem;
+    color: #3F6212;
+    background: #F7FEE7;
+    padding: 0.25rem 0.85rem;
     border-radius: 9999px;
-    border: 1px solid #BBF7D0;
+    border: 1px solid #D9F99D;
     margin-bottom: 1.25rem;
 }
 
 .hero-headline {
-    font-size: 2.35rem;
-    font-weight: 700;
-    line-height: 1.2;
-    color: #0F172A;
+    font-size: 2.5rem;
+    font-weight: 800;
+    line-height: 1.18;
+    color: #121316;
     margin-bottom: 0.75rem;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
 }
 
 .hero-subheadline {
     font-size: 1.05rem;
-    color: #4B5563;
-    line-height: 1.5;
+    color: #4B4E54;
+    line-height: 1.55;
     margin-bottom: 1.75rem;
+}
+
+/* Filter Pills Ribbon */
+.filter-pill-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    margin: 0.75rem 0 1.5rem 0;
 }
 
 /* Chat Input Bar Styling */
 .stTextInput > div > div > input {
     border-radius: 14px !important;
-    border: 1.5px solid #D1D5DB !important;
-    padding: 0.75rem 1rem !important;
+    border: 1.5px solid #D1D3CD !important;
+    padding: 0.8rem 1.1rem !important;
     font-size: 1rem !important;
     background-color: #FFFFFF !important;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.03) !important;
+    color: #121316 !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.02) !important;
     transition: all 0.2s ease !important;
 }
 
 .stTextInput > div > div > input:focus {
-    border-color: #166534 !important;
-    box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.12) !important;
+    border-color: #84CC16 !important;
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, 0.25) !important;
 }
 
 /* Conversation Turn Elements */
@@ -129,14 +188,15 @@ html, body, [data-testid="stAppViewContainer"] {
 }
 
 .chat-bubble-user {
-    background-color: #14532D;
-    color: #FFFFFF;
-    padding: 0.85rem 1.25rem;
-    border-radius: 16px 16px 4px 16px;
+    background-color: #1E2024;
+    color: #FAFAF8;
+    padding: 0.85rem 1.35rem;
+    border-radius: 18px 18px 4px 18px;
     max-width: 82%;
     font-size: 0.98rem;
-    line-height: 1.45;
-    box-shadow: 0 2px 8px rgba(20, 83, 45, 0.15);
+    line-height: 1.5;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    border: 1px solid #2B2D31;
 }
 
 .chat-turn-assistant {
@@ -145,7 +205,7 @@ html, body, [data-testid="stAppViewContainer"] {
 
 .assistant-card {
     background: #FFFFFF;
-    border: 1px solid #E5E7EB;
+    border: 1px solid #E5E6E3;
     border-radius: 16px;
     padding: 1.35rem 1.5rem;
     box-shadow: 0 2px 12px rgba(0,0,0,0.03);
@@ -157,10 +217,10 @@ html, body, [data-testid="stAppViewContainer"] {
     gap: 0.35rem;
     font-size: 0.75rem;
     font-weight: 700;
-    color: #166534;
-    background: #F0FDF4;
-    border: 1px solid #BBF7D0;
-    padding: 0.2rem 0.6rem;
+    color: #3F6212;
+    background: #F7FEE7;
+    border: 1px solid #D9F99D;
+    padding: 0.2rem 0.65rem;
     border-radius: 9999px;
     margin-bottom: 0.6rem;
 }
@@ -174,7 +234,7 @@ html, body, [data-testid="stAppViewContainer"] {
     color: #991B1B;
     background: #FEF2F2;
     border: 1px solid #FECACA;
-    padding: 0.2rem 0.6rem;
+    padding: 0.2rem 0.65rem;
     border-radius: 9999px;
     margin-bottom: 0.6rem;
 }
@@ -188,7 +248,7 @@ html, body, [data-testid="stAppViewContainer"] {
     color: #92400E;
     background: #FFFBEB;
     border: 1px solid #FDE68A;
-    padding: 0.2rem 0.6rem;
+    padding: 0.2rem 0.65rem;
     border-radius: 9999px;
     margin-bottom: 0.6rem;
 }
@@ -196,97 +256,94 @@ html, body, [data-testid="stAppViewContainer"] {
 /* Product Recommendation Card */
 .prod-card {
     background: #FFFFFF;
-    border: 1px solid #E5E7EB;
-    border-radius: 14px;
-    padding: 1.15rem;
-    margin-top: 0.75rem;
-    margin-bottom: 0.75rem;
-    transition: all 0.15s ease-in-out;
+    border: 1px solid #E5E6E3;
+    border-radius: 16px;
+    padding: 1.25rem;
+    margin-top: 0.85rem;
+    margin-bottom: 0.85rem;
+    transition: all 0.2s ease-in-out;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
 }
 
 .prod-card:hover {
-    border-color: #86EFAC;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    border-color: #84CC16;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+    transform: translateY(-1px);
 }
 
 .prod-brand-cat {
     font-size: 0.72rem;
     text-transform: uppercase;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    color: #166534;
+    letter-spacing: 0.06em;
+    color: #4B4E54;
     margin-bottom: 0.25rem;
 }
 
 .prod-title {
-    font-size: 1.15rem;
+    font-size: 1.18rem;
     font-weight: 700;
-    color: #111827;
+    color: #121316;
     margin-bottom: 0.35rem;
+    letter-spacing: -0.015em;
 }
 
 .prod-price {
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: #14532D;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #121316;
     margin-bottom: 0.45rem;
 }
 
 .prod-spec-pill {
     display: inline-block;
-    background: #F3F4F6;
-    color: #374151;
+    background: #F4F4F1;
+    color: #2B2D31;
     font-size: 0.74rem;
-    font-weight: 500;
-    padding: 0.2rem 0.5rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
     border-radius: 6px;
     margin: 0.15rem 0.25rem 0.15rem 0;
-    border: 1px solid #E5E7EB;
+    border: 1px solid #E5E6E3;
 }
 
 .stock-tag-in {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #166534;
-    background: #DCFCE7;
-    padding: 0.2rem 0.5rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #3F6212;
+    background: #F7FEE7;
+    padding: 0.2rem 0.6rem;
     border-radius: 9999px;
+    border: 1px solid #D9F99D;
 }
 
 .stock-tag-out {
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: 0.74rem;
+    font-weight: 700;
     color: #991B1B;
     background: #FEE2E2;
-    padding: 0.2rem 0.5rem;
+    padding: 0.2rem 0.6rem;
     border-radius: 9999px;
+    border: 1px solid #FECACA;
 }
 
 .match-reason {
-    font-size: 0.82rem;
-    color: #4B5563;
-    background: #F9FAFB;
-    padding: 0.45rem 0.75rem;
+    font-size: 0.83rem;
+    color: #2B2D31;
+    background: #F9FAF7;
+    padding: 0.55rem 0.85rem;
     border-radius: 8px;
-    border-left: 3px solid #166534;
-    margin: 0.6rem 0;
+    border-left: 3px solid #84CC16;
+    margin: 0.65rem 0;
 }
 
 .citation-text {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.72rem;
-    color: #4B5563;
-    background: #F3F4F6;
-    padding: 0.15rem 0.4rem;
+    color: #4B4E54;
+    background: #F4F4F1;
+    padding: 0.15rem 0.45rem;
     border-radius: 4px;
-}
-
-/* Example Prompts */
-.prompt-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 0.75rem;
-    margin: 1.5rem 0;
 }
 
 /* Buttons */
@@ -295,22 +352,27 @@ div.stButton > button {
     font-weight: 600;
     font-size: 0.88rem;
     transition: all 0.15s ease;
+    border: 1px solid #D1D3CD;
+    background: #FFFFFF;
+    color: #121316;
 }
 
 div.stButton > button:hover {
-    border-color: #14532D;
-    color: #14532D;
+    border-color: #84CC16;
+    color: #121316;
+    box-shadow: 0 2px 8px rgba(132, 204, 22, 0.15);
 }
 
 div.stButton > button[kind="primary"] {
-    background-color: #14532D !important;
-    border-color: #14532D !important;
+    background-color: #1E2024 !important;
+    border-color: #1E2024 !important;
     color: #FFFFFF !important;
 }
 
 div.stButton > button[kind="primary"]:hover {
-    background-color: #166534 !important;
-    border-color: #166534 !important;
+    background-color: #121316 !important;
+    border-color: #84CC16 !important;
+    box-shadow: 0 0 0 2px rgba(132, 204, 22, 0.3) !important;
 }
 
 #MainMenu, footer {visibility: hidden;}
@@ -440,50 +502,25 @@ with st.sidebar:
     st.markdown(
         f"""
         <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:1.1rem;">
-            <span style="font-size:1.5rem;">🛒</span>
+            <span class="trucart-logo-dot"></span>
             <div>
-                <div style="font-weight:700; font-size:1.15rem; color:#0F172A; line-height:1.2;">{t("app_title", lang)}</div>
-                <div style="font-size:0.75rem; color:#4B5563; font-weight:500;">{t("tagline", lang)}</div>
+                <div style="font-weight:800; font-size:1.25rem; color:#121316; line-height:1.2; letter-spacing:-0.025em;">{t("app_title", lang)}</div>
+                <div style="font-size:0.75rem; color:#4B4E54; font-weight:600;">{t("tagline", lang)}</div>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # 1. Clear Language Selector (English, हिन्दी, తెలుగు)
-    lang_labels = ["English", "हिन्दी (Hindi)", "తెలుగు (Telugu)"]
-    current_label = get_language_display_name(lang)
-    lang_idx = lang_labels.index(current_label) if current_label in lang_labels else 0
-
-    selected_display = st.selectbox(
-        t("language_selector_label", lang),
-        options=lang_labels,
-        index=lang_idx,
-        key="ui_language_select_box",
-    )
-    new_lang_code = get_language_code(selected_display)
-    if new_lang_code != lang:
-        st.session_state.selected_language = new_lang_code
-        # Save preference in authenticated user's profile if logged in
-        user_obj = st.session_state.get("authenticated_user")
-        if user_obj and hasattr(user_obj, "id"):
-            try:
-                auth_provider.set_user_data(user_obj.id, "language", new_lang_code)
-            except Exception:
-                pass
-        st.rerun()
-
-    st.markdown("<hr style='margin:0.75rem 0 1rem 0; border:none; border-bottom:1px solid #E5E0D5;'>", unsafe_allow_html=True)
-
     user = st.session_state.get("authenticated_user")
     if user:
         # Authenticated Customer Badge
         st.markdown(
             f"""
-            <div style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:12px; padding:0.75rem 1rem; margin-bottom:1rem; box-shadow:0 1px 4px rgba(0,0,0,0.02);">
-                <div style="font-size:0.7rem; text-transform:uppercase; font-weight:700; color:#166534; letter-spacing:0.06em;">{t("auth_customer_badge", lang)}</div>
-                <div style="font-weight:700; color:#0F172A; font-size:0.95rem; margin-top:0.15rem;">👤 {user.name}</div>
-                <div style="font-size:0.75rem; color:#6B7280; word-break:break-all;">{user.email}</div>
+            <div style="background:#FFFFFF; border:1px solid #E5E6E3; border-radius:12px; padding:0.75rem 1rem; margin-bottom:1rem; box-shadow:0 1px 4px rgba(0,0,0,0.02);">
+                <div style="font-size:0.7rem; text-transform:uppercase; font-weight:700; color:#3F6212; letter-spacing:0.06em;">{t("auth_customer_badge", lang)}</div>
+                <div style="font-weight:700; color:#121316; font-size:0.95rem; margin-top:0.15rem;">👤 {user.name}</div>
+                <div style="font-size:0.75rem; color:#737780; word-break:break-all;">{user.email}</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -497,7 +534,7 @@ with st.sidebar:
             if st.button(t("logout_button", lang), use_container_width=True):
                 logout_user()
 
-        st.markdown("<hr style='margin:1rem 0; border:none; border-bottom:1px solid #E5E0D5;'>", unsafe_allow_html=True)
+        st.markdown("<hr style='margin:1rem 0; border:none; border-bottom:1px solid #E5E6E3;'>", unsafe_allow_html=True)
 
         # Active Session Constraints
         active_constraints = st.session_state.chat_session.get_summary_of_constraints()
@@ -700,12 +737,12 @@ def render_assistant_turn(resp: AssistantResponse, turn_id: Any = 0):
     else:
         st.markdown(
             f"""
-            <div class="assistant-card" style="border-left: 4px solid #166534;">
+            <div class="assistant-card" style="border-left: 4px solid #84CC16;">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                     <div class="assistant-badge-verified">{t("badge_verified_match", lang)}</div>
-                    <span style="font-size:0.75rem; color:#6B7770;">{t("zero_hallucinations", lang)}</span>
+                    <span style="font-size:0.75rem; font-weight:600; color:#737780;">{t("zero_hallucinations", lang)}</span>
                 </div>
-                <div style="font-size: 0.98rem; color: #1F2937; line-height: 1.55; margin-top:0.35rem; margin-bottom: 0.5rem;">
+                <div style="font-size: 0.98rem; color: #121316; line-height: 1.55; margin-top:0.35rem; margin-bottom: 0.5rem;">
                     {resp.summary}
                 </div>
             </div>
@@ -736,11 +773,65 @@ def render_assistant_turn(resp: AssistantResponse, turn_id: Any = 0):
                         st.caption(f"  {t('verified_truth_citation', lang, citation=cit.to_citation_str())}")
 
 
+def render_top_navigation():
+    """Renders the top navigation header with TruCart wordmark, language selector, and user status."""
+    lang = get_current_lang()
+    user = st.session_state.get("authenticated_user")
+
+    nav_col1, nav_col2, nav_col3 = st.columns([5, 3, 2])
+    with nav_col1:
+        st.markdown(
+            f"""
+            <div class="trucart-wordmark">
+                <span class="trucart-logo-dot"></span>
+                <span>{t("app_title", lang)}</span>
+                <span style="font-size:0.75rem; font-weight:600; color:#737780; margin-left:0.25rem;">PRO</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with nav_col2:
+        lang_labels = ["English", "हिन्दी (Hindi)", "తెలుగు (Telugu)"]
+        current_label = get_language_display_name(lang)
+        lang_idx = lang_labels.index(current_label) if current_label in lang_labels else 0
+
+        selected_display = st.selectbox(
+            "🌐",
+            options=lang_labels,
+            index=lang_idx,
+            key="ui_language_select_top_nav",
+            label_visibility="collapsed",
+        )
+        new_lang_code = get_language_code(selected_display)
+        if new_lang_code != lang:
+            st.session_state.selected_language = new_lang_code
+            if user and hasattr(user, "id"):
+                try:
+                    auth_provider.set_user_data(user.id, "language", new_lang_code)
+                except Exception:
+                    pass
+            st.rerun()
+
+    with nav_col3:
+        if user:
+            if st.button(t("logout_button", lang), key="top_nav_logout", use_container_width=True):
+                logout_user()
+        else:
+            st.markdown(
+                f"<div style='text-align:right; font-size:0.8rem; font-weight:600; color:#3F6212; padding-top:0.35rem;'>🛡️ {t('trust_badge', lang).split('•')[0].strip()}</div>",
+                unsafe_allow_html=True,
+            )
+
+    st.markdown("<div style='border-bottom:1px solid #E5E6E3; margin-bottom:1.25rem;'></div>", unsafe_allow_html=True)
+
+
 # ==========================================
 # AUTHENTICATION VIEW
 # ==========================================
 def render_auth_view():
     """Renders the secure customer login and registration screen."""
+    render_top_navigation()
     lang = get_current_lang()
     st.markdown(
         f"""
@@ -868,6 +959,7 @@ def render_auth_view():
 if st.session_state.authenticated_user is None:
     render_auth_view()
 else:
+    render_top_navigation()
     lang = get_current_lang()
 
     # CASE 1: CONVERSATION MODE (WHEN MESSAGES EXIST)
@@ -875,12 +967,12 @@ else:
         # Header bar with conversation controls
         c_head1, c_head2 = st.columns([4, 1])
         with c_head1:
-            st.markdown(f"<div style='font-weight:700; font-size:1.25rem; color:#0F172A;'>{t('shopping_dialogue_header', lang)}</div>", unsafe_allow_html=True)
+            st.markdown(f"<div style='font-weight:700; font-size:1.25rem; color:#121316;'>{t('shopping_dialogue_header', lang)}</div>", unsafe_allow_html=True)
         with c_head2:
-            if st.button(t("new_chat_button", lang), use_container_width=True):
+            if st.button(t("new_chat_button", lang), key="conv_new_chat", use_container_width=True):
                 reset_active_chat()
 
-        st.markdown("<hr style='margin:0.5rem 0 1.5rem 0; border:none; border-bottom:1px solid #E5E7EB;'>", unsafe_allow_html=True)
+        st.markdown("<hr style='margin:0.5rem 0 1.25rem 0; border:none; border-bottom:1px solid #E5E6E3;'>", unsafe_allow_html=True)
 
         # Render Dialogue History
         for turn_idx, msg in enumerate(st.session_state.messages):
@@ -937,6 +1029,33 @@ else:
         if submit_btn and home_query and home_query.strip():
             handle_query_submission(home_query.strip())
             st.rerun()
+
+        # Quick Filter Pills Ribbon (Instant structured query triggers)
+        st.markdown(
+            """
+            <div style="text-align:center; margin-top:0.65rem; margin-bottom:0.25rem;">
+                <span style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#737780;">Quick Filter Presets</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        pill_c1, pill_c2, pill_c3, pill_c4 = st.columns(4)
+        with pill_c1:
+            if st.button("💻 Under ₹40,000", key="pill_lap_budget", use_container_width=True):
+                handle_query_submission("Show me laptops under ₹40,000")
+                st.rerun()
+        with pill_c2:
+            if st.button("🎧 Noise Cancelling", key="pill_anc", use_container_width=True):
+                handle_query_submission("Show me headphones with active noise cancellation")
+                st.rerun()
+        with pill_c3:
+            if st.button("👟 Under ₹10,000", key="pill_shoe_budget", use_container_width=True):
+                handle_query_submission("Show me running shoes under ₹10,000")
+                st.rerun()
+        with pill_c4:
+            if st.button("☕ Kitchen Gear", key="pill_kitchen", use_container_width=True):
+                handle_query_submission("Show me coffee appliances")
+                st.rerun()
 
         # Example Prompt Suggestions (Neutral, helpful examples)
         st.markdown("<div style='max-width:760px; margin: 1.25rem auto 0 auto;'>", unsafe_allow_html=True)

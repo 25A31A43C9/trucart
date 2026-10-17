@@ -38,9 +38,9 @@ class TestFrontendIntegration(unittest.TestCase):
         self.assertGreater(len(self.engine.policy_repo.get_all()), 0)
 
     def test_design_system_styling_tokens(self):
-        """Verify clean neutral palette and typography tokens in CSS."""
-        self.assertIn("#FAF9F6", app.DESIGN_SYSTEM_CSS)  # Warm neutral background
-        self.assertIn("#14532D", app.DESIGN_SYSTEM_CSS)  # Deep forest green accent
+        """Verify TruCart clean neutral palette, electric lime accent, and typography tokens in CSS."""
+        self.assertIn("#FAFAF8", app.DESIGN_SYSTEM_CSS)  # TruCart warm neutral background
+        self.assertIn("#84CC16", app.DESIGN_SYSTEM_CSS)  # TruCart electric lime accent
         self.assertIn("Plus Jakarta Sans", app.DESIGN_SYSTEM_CSS)  # Clean sans typography
 
     def test_query_submission_handling(self):

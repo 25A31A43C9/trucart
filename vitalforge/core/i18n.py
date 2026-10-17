@@ -26,13 +26,13 @@ CODE_BY_LABEL: Dict[str, str] = {
 TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "en": {
         # App branding & navigation
-        "app_title": "VitalForge R3",
-        "tagline": "Zero-Hallucination Commerce",
-        "trust_badge": "🛡️ Trust-First AI Shopping Assistant",
+        "app_title": "TruCart",
+        "tagline": "Premium AI Commerce Platform",
+        "trust_badge": "🛡️ TruCart Verified • Zero-Hallucination Commerce",
         "language_selector_label": "🌐 Language",
 
         # Authentication screen
-        "auth_portal_title": "VitalForge R3 Customer Portal",
+        "auth_portal_title": "TruCart Customer Portal",
         "auth_portal_subheadline": "Sign in or register to access genuine catalogue recommendations, real-time verified specs, and personalized bookmarking with zero hallucinations.",
         "tab_signin": "🔑 Sign In",
         "tab_register": "✨ Create Account",
@@ -55,7 +55,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
 
         # Security card
         "security_card_title": "🔒 Enterprise Security & Data Segregation",
-        "security_card_intro": "VitalForge R3 protects customer accounts with production security standards:",
+        "security_card_intro": "TruCart protects customer accounts with production security standards:",
         "security_bullet_1_title": "Cryptographic Salting & Hashing:",
         "security_bullet_1_desc": "Passwords hashed with OWASP PBKDF2-HMAC-SHA256 (600,000 rounds). Plaintext passwords are never stored or logged.",
         "security_bullet_2_title": "Strict Data Isolation:",
@@ -133,13 +133,13 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
     },
     "hi": {
         # App branding & navigation
-        "app_title": "VitalForge R3",
-        "tagline": "शून्य-भ्रम ई-कॉमर्स",
-        "trust_badge": "🛡️ विश्वास-प्रथम AI शॉपिंग सहायक",
+        "app_title": "TruCart",
+        "tagline": "प्रीमियम AI कॉमर्स प्लेटफॉर्म",
+        "trust_badge": "🛡️ TruCart सत्यापित • शून्य-भ्रम कॉमर्स",
         "language_selector_label": "🌐 भाषा / Language",
 
         # Authentication screen
-        "auth_portal_title": "VitalForge R3 ग्राहक पोर्टल",
+        "auth_portal_title": "TruCart ग्राहक पोर्टल",
         "auth_portal_subheadline": "वास्तविक कैटलॉग अनुशंसाओं, वास्तविक विनिर्देशों और व्यक्तिगत बुकमार्किंग का उपयोग करने के लिए साइन इन या रजिस्टर करें।",
         "tab_signin": "🔑 साइन इन",
         "tab_register": "✨ नया खाता बनाएँ",
@@ -162,7 +162,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
 
         # Security card
         "security_card_title": "🔒 एंटरप्राइज सुरक्षा और डेटा पृथक्करण",
-        "security_card_intro": "VitalForge R3 ग्राहक खातों को उद्योग-मानक सुरक्षा द्वारा सुरक्षित रखता है:",
+        "security_card_intro": "TruCart ग्राहक खातों को उद्योग-मानक सुरक्षा द्वारा सुरक्षित रखता है:",
         "security_bullet_1_title": "क्रिप्टोग्राफिक साल्टिंग और हैशिंग:",
         "security_bullet_1_desc": "पासवर्ड OWASP PBKDF2-HMAC-SHA256 (600,000 राउंड्स) से हैश किए जाते हैं। सादा पासवर्ड कभी संग्रहीत नहीं होता।",
         "security_bullet_2_title": "सख्त डेटा पृथक्करण:",
@@ -240,13 +240,13 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
     },
     "te": {
         # App branding & navigation
-        "app_title": "VitalForge R3",
-        "tagline": "జీరో-హాల్యూసినేషన్ కామర్స్",
-        "trust_badge": "🛡️ విశ్వసనీయ AI షాపింగ్ అసిస్టెంట్",
+        "app_title": "TruCart",
+        "tagline": "ప్రీమియం AI కామర్స్ ప్లాట్‌ఫారమ్",
+        "trust_badge": "🛡️ TruCart ధృవీకరించబడింది • జీరో-హాల్యూసినేషన్ కామర్స్",
         "language_selector_label": "🌐 భాష / Language",
 
         # Authentication screen
-        "auth_portal_title": "VitalForge R3 కస్టమర్ పోర్టల్",
+        "auth_portal_title": "TruCart కస్టమర్ పోర్టల్",
         "auth_portal_subheadline": "నిజమైన కేటలాగ్ సిఫార్సులు, ఖచ్చితమైన స్పెసిఫికేషన్లు మరియు వ్యక్తిగత బుక్‌మార్క్‌లను పొందడానికి సైన్ ఇన్ లేదా రిజిస్టర్ అవ్వండి.",
         "tab_signin": "🔑 సైన్ ఇన్",
         "tab_register": "✨ కొత్త ఖాతా సృష్టించండి",
@@ -269,7 +269,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
 
         # Security card
         "security_card_title": "🔒 ఎంటర్‌ప్రైజ్ భద్రత మరియు డేటా విభజన",
-        "security_card_intro": "VitalForge R3 కస్టమర్ ఖాతాలను అత్యున్నత భద్రతా ప్రమాణాలతో రక్షిస్తుంది:",
+        "security_card_intro": "TruCart కస్టమర్ ఖాతాలను అత్యున్నత భద్రతా ప్రమాణాలతో రక్షిస్తుంది:",
         "security_bullet_1_title": "క్రిప్టోగ్రాఫిక్ సాల్టింగ్ & హ్యాషింగ్:",
         "security_bullet_1_desc": "పాస్‌వర్డ్‌లు OWASP PBKDF2-HMAC-SHA256 (600,000 రౌండ్లు) తో భద్రపరచబడతాయి. ప్లెయిన్‌టెక్స్ట్ పాస్‌వర్డ్‌లు ఎప్పుడూ నిల్వ చేయబడవు.",
         "security_bullet_2_title": "ఖచ్చితమైన డేటా విభజన:",
