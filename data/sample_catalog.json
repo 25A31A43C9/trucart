@@ -1,0 +1,221 @@
+[
+  {
+    "_demo_notice": "DEMO SAMPLE DATA - Denominated in Indian Rupees (INR, ₹) for testing and development",
+    "sku": "VF-LAP-001",
+    "name": "AeroBook Pro 14",
+    "category": "Laptops",
+    "price": 89999.00,
+    "currency": "INR",
+    "in_stock": true,
+    "stock_quantity": 12,
+    "brand": "ApexTech",
+    "description": "Ultra-lightweight aluminum laptop with 14-inch OLED display and 16-hour battery life.",
+    "attributes": {
+      "ram_gb": 16,
+      "storage_gb": 512,
+      "processor": "Intel Core Ultra 7",
+      "display_inches": 14.0,
+      "battery_hours": 16,
+      "weight_kg": 1.25,
+      "color": "Space Gray"
+    },
+    "tags": ["laptop", "ultrabook", "work", "portable", "student", "oled", "demo-data"],
+    "policy_reference": "POL-WAR-01"
+  },
+  {
+    "_demo_notice": "DEMO SAMPLE DATA - Denominated in Indian Rupees (INR, ₹) for testing and development",
+    "sku": "VF-LAP-002",
+    "name": "TitanForge Gaming 16",
+    "category": "Laptops",
+    "price": 149900.00,
+    "currency": "INR",
+    "in_stock": true,
+    "stock_quantity": 5,
+    "brand": "ForgeCore",
+    "description": "High-performance gaming laptop with dedicated RTX 4070 GPU and 240Hz QHD display.",
+    "attributes": {
+      "ram_gb": 32,
+      "storage_gb": 1024,
+      "processor": "AMD Ryzen 9 8945HS",
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "display_inches": 16.0,
+      "battery_hours": 6,
+      "weight_kg": 2.3,
+      "color": "Matte Black"
+    },
+    "tags": ["laptop", "gaming", "high-performance", "rtx", "creative", "demo-data"],
+    "policy_reference": "POL-WAR-01"
+  },
+  {
+    "_demo_notice": "DEMO SAMPLE DATA - Denominated in Indian Rupees (INR, ₹) for testing and development",
+    "sku": "VF-LAP-003",
+    "name": "EduLite Chromebook 11",
+    "category": "Laptops",
+    "price": 24990.00,
+    "currency": "INR",
+    "in_stock": true,
+    "stock_quantity": 40,
+    "brand": "ApexTech",
+    "description": "Budget-friendly ruggedized Chromebook designed for everyday homework and web browsing.",
+    "attributes": {
+      "ram_gb": 4,
+      "storage_gb": 64,
+      "processor": "MediaTek Kompanio 520",
+      "display_inches": 11.6,
+      "battery_hours": 12,
+      "weight_kg": 1.1,
+      "color": "Navy Blue"
+    },
+    "tags": ["laptop", "chromebook", "budget", "student", "kids", "demo-data"],
+    "policy_reference": "POL-WAR-01"
+  },
+  {
+    "_demo_notice": "DEMO SAMPLE DATA - Denominated in Indian Rupees (INR, ₹) for testing and development",
+    "sku": "VF-AUD-001",
+    "name": "PulseWave 700 ANC Headphones",
+    "category": "Audio",
+    "price": 14999.00,
+    "currency": "INR",
+    "in_stock": true,
+    "stock_quantity": 25,
+    "brand": "AuraSound",
+    "description": "Over-ear wireless headphones with active noise cancellation and multipoint Bluetooth pairing.",
+    "attributes": {
+      "battery_hours": 35,
+      "noise_cancelling": true,
+      "connectivity": "Bluetooth 5.3 / 3.5mm AUX",
+      "water_resistance": "IPX4",
+      "weight_g": 250,
+      "color": "Midnight Black"
+    },
+    "tags": ["audio", "headphones", "anc", "travel", "wireless", "bluetooth", "demo-data"],
+    "policy_reference": "POL-RET-01"
+  },
+  {
+    "_demo_notice": "DEMO SAMPLE DATA - Denominated in Indian Rupees (INR, ₹) for testing and development",
+    "sku": "VF-AUD-002",
+    "name": "SoundMini Pocket Speaker",
+    "category": "Audio",
+    "price": 3499.00,
+    "currency": "INR",
+    "in_stock": true,
+    "stock_quantity": 80,
+    "brand": "AuraSound",
+    "description": "Compact waterproof outdoor Bluetooth speaker with rich bass and carabiner clip.",
+    "attributes": {
+      "battery_hours": 10,
+      "water_resistance": "IPX7",
+      "power_watts": 10,
+      "weight_g": 180,
+      "color": "Forest Green"
+    },
+    "tags": ["audio", "speaker", "bluetooth", "waterproof", "outdoor", "budget", "demo-data"],
+    "policy_reference": "POL-RET-01"
+  },
+  {
+    "_demo_notice": "DEMO SAMPLE DATA - Denominated in Indian Rupees (INR, ₹) for testing and development",
+    "sku": "VF-AUD-003",
+    "name": "StudioRef Pro Monitor Headphones",
+    "category": "Audio",
+    "price": 22500.00,
+    "currency": "INR",
+    "in_stock": false,
+    "stock_quantity": 0,
+    "brand": "SonicMaster",
+    "description": "Open-back wired reference headphones for audio mixing and critical mastering.",
+    "attributes": {
+      "connectivity": "Wired 6.35mm / 3.5mm",
+      "impedance_ohms": 250,
+      "frequency_response": "5Hz - 40kHz",
+      "weight_g": 310,
+      "color": "Brushed Silver"
+    },
+    "tags": ["audio", "headphones", "studio", "audiophile", "wired", "demo-data"],
+    "policy_reference": "POL-RET-01"
+  },
+  {
+    "_demo_notice": "DEMO SAMPLE DATA - Denominated in Indian Rupees (INR, ₹) for testing and development",
+    "sku": "VF-SHOE-001",
+    "name": "CloudStride Marathon Pro",
+    "category": "Footwear",
+    "price": 12999.00,
+    "currency": "INR",
+    "in_stock": true,
+    "stock_quantity": 18,
+    "brand": "AeroPace",
+    "description": "Carbon-plated road racing shoes engineered for responsive rebound and marathon endurance.",
+    "attributes": {
+      "gender": "Unisex",
+      "sizes_available": ["US 7", "US 8", "US 9", "US 10", "US 11", "US 12"],
+      "drop_mm": 8,
+      "weight_g": 210,
+      "cushioning": "Max Soft",
+      "surface": "Road"
+    },
+    "tags": ["shoes", "footwear", "running", "marathon", "racing", "demo-data"],
+    "policy_reference": "POL-RET-01"
+  },
+  {
+    "_demo_notice": "DEMO SAMPLE DATA - Denominated in Indian Rupees (INR, ₹) for testing and development",
+    "sku": "VF-SHOE-002",
+    "name": "TerraGrip Waterproof Trail Runner",
+    "category": "Footwear",
+    "price": 9999.00,
+    "currency": "INR",
+    "in_stock": true,
+    "stock_quantity": 14,
+    "brand": "AeroPace",
+    "description": "Rugged all-weather trail running shoes with Gore-Tex waterproof membrane and Vibram grip.",
+    "attributes": {
+      "gender": "Unisex",
+      "sizes_available": ["US 8", "US 9", "US 10", "US 11"],
+      "waterproof": true,
+      "drop_mm": 6,
+      "weight_g": 320,
+      "surface": "Trail"
+    },
+    "tags": ["shoes", "footwear", "trail", "waterproof", "hiking", "outdoor", "demo-data"],
+    "policy_reference": "POL-RET-01"
+  },
+  {
+    "_demo_notice": "DEMO SAMPLE DATA - Denominated in Indian Rupees (INR, ₹) for testing and development",
+    "sku": "VF-APP-001",
+    "name": "BaristaPro Espresso Machine",
+    "category": "Kitchen Appliances",
+    "price": 39990.00,
+    "currency": "INR",
+    "in_stock": true,
+    "stock_quantity": 9,
+    "brand": "CuisineCraft",
+    "description": "Compact semi-automatic espresso machine with 15-bar Italian pump and manual microfoam steam wand.",
+    "attributes": {
+      "pump_pressure_bar": 15,
+      "water_tank_liters": 1.8,
+      "material": "Stainless Steel",
+      "auto_shutoff_minutes": 20,
+      "weight_kg": 6.5
+    },
+    "tags": ["coffee", "espresso", "kitchen", "appliances", "barista", "demo-data"],
+    "policy_reference": "POL-WAR-01"
+  },
+  {
+    "_demo_notice": "DEMO SAMPLE DATA - Denominated in Indian Rupees (INR, ₹) for testing and development",
+    "sku": "VF-APP-002",
+    "name": "QuickDrip 12-Cup Programmable Brewer",
+    "category": "Kitchen Appliances",
+    "price": 5499.00,
+    "currency": "INR",
+    "in_stock": true,
+    "stock_quantity": 30,
+    "brand": "CuisineCraft",
+    "description": "Fast thermal drip coffee maker with programmable 24-hour timer and keep-warm carafe.",
+    "attributes": {
+      "capacity_cups": 12,
+      "carafe_type": "Glass",
+      "material": "BPA-free Plastic & Stainless Accents",
+      "auto_shutoff_hours": 2
+    },
+    "tags": ["coffee", "drip", "kitchen", "budget", "appliances", "demo-data"],
+    "policy_reference": "POL-WAR-01"
+  }
+]

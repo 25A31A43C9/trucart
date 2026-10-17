@@ -1,0 +1,153 @@
+"""
+Targeted Integration Tests for Chat-First UI/UX Frontend (app.py).
+Verifies:
+1. Engine caching and initialization.
+2. Design system tokens (warm ivory, forest green, modern typography).
+3. Chat submission handling (empty message rejection, valid query processing).
+4. Product card rendering (genuine catalogue specs, formatted INR price).
+5. State operations (bookmarking / saving products, comparison tray).
+6. Assistant turn rendering across verified search, refusal, and clarification states.
+"""
+
+import unittest
+from unittest.mock import MagicMock, patch
+from vitalforge.engine import VitalForgeEngine
+from vitalforge.core.formatting import format_inr
+import streamlit as st
+import app
+
+
+class TestFrontendIntegration(unittest.TestCase):
+    def setUp(self):
+        self.engine = app.get_engine()
+        self.session = self.engine.create_session()
+        # Initialize test session state if needed
+        if "chat_session" not in st.session_state:
+            st.session_state.chat_session = self.session
+        if "messages" not in st.session_state:
+            st.session_state.messages = []
+        if "saved_products" not in st.session_state:
+            st.session_state.saved_products = {}
+        if "compare_skus" not in st.session_state:
+            st.session_state.compare_skus = []
+
+    def test_engine_initialization_in_frontend(self):
+        """Verify engine initialization cached in app.py."""
+        self.assertIsInstance(self.engine, VitalForgeEngine)
+        self.assertGreater(len(self.engine.catalog_repo.get_all()), 0)
+        self.assertGreater(len(self.engine.policy_repo.get_all()), 0)
+
+    def test_design_system_styling_tokens(self):
+        """Verify clean neutral palette and typography tokens in CSS."""
+        self.assertIn("#FAF9F6", app.DESIGN_SYSTEM_CSS)  # Warm neutral background
+        self.assertIn("#14532D", app.DESIGN_SYSTEM_CSS)  # Deep forest green accent
+        self.assertIn("Plus Jakarta Sans", app.DESIGN_SYSTEM_CSS)  # Clean sans typography
+
+    def test_query_submission_handling(self):
+        """Verify query submission handles valid queries and rejects empty/whitespace queries."""
+        initial_count = len(st.session_state.messages)
+
+        # Empty/whitespace query should NOT be submitted
+        app.handle_query_submission("   ")
+        self.assertEqual(len(st.session_state.messages), initial_count)
+
+        # Valid query produces exactly one user turn and one assistant turn
+        app.handle_query_submission("Show me laptops under ₹30,000")
+        self.assertEqual(len(st.session_state.messages), initial_count + 2)
+        user_turn = st.session_state.messages[-2]
+        asst_turn = st.session_state.messages[-1]
+        self.assertEqual(user_turn["role"], "user")
+        self.assertEqual(asst_turn["role"], "assistant")
+        self.assertFalse(asst_turn["response"].is_refusal)
+
+    def test_save_and_compare_product_state(self):
+        """Verify bookmarking and comparison toggle persist in session state."""
+        prods = self.engine.catalog_repo.get_all()
+        p1 = prods[0]
+        p2 = prods[1]
+
+        # Toggle save
+        with patch("streamlit.rerun"):
+            app.toggle_save_product(p1)
+            self.assertIn(p1.sku, st.session_state.saved_products)
+
+            # Toggle save off
+            app.toggle_save_product(p1)
+            self.assertNotIn(p1.sku, st.session_state.saved_products)
+
+            # Toggle compare
+            app.toggle_compare_product(p1.sku)
+            self.assertIn(p1.sku, st.session_state.compare_skus)
+            app.toggle_compare_product(p2.sku)
+            self.assertEqual(len(st.session_state.compare_skus), 2)
+
+    def test_render_product_card_ui(self):
+        """Verify product card renders genuine attributes, INR price, and action buttons."""
+        prod = self.engine.catalog_repo.get_all()[0]
+        with patch("streamlit.markdown") as mock_md, patch("streamlit.columns", return_value=[MagicMock(), MagicMock(), MagicMock()]):
+            app.render_product_card_ui(prod, match_rationale="Matched price and category")
+            mock_md.assert_called()
+            # Verify markdown called with product name and formatted INR price
+            call_args = str(mock_md.call_args)
+            self.assertIn(prod.name, call_args)
+            self.assertIn(format_inr(prod.price), call_args)
+
+    def test_render_assistant_turn_refusal(self):
+        """Verify policy refusal renders refusal card and policy enforcement details."""
+        resp = self.engine.process_query(self.session, "Can I get this laptop for ₹10,000?")
+        self.assertTrue(resp.is_refusal)
+
+        with patch("streamlit.markdown") as mock_md, patch("streamlit.caption") as mock_cap:
+            app.render_assistant_turn(resp)
+            mock_md.assert_called()
+            mock_cap.assert_called()
+
+    def test_render_assistant_turn_clarification(self):
+        """Verify clarification prompt renders clarify card."""
+        resp = self.engine.process_query(self.session, "recommend something")
+        self.assertTrue(resp.requires_clarification)
+
+        with patch("streamlit.markdown") as mock_md:
+            app.render_assistant_turn(resp)
+            mock_md.assert_called()
+
+    def test_repeated_sku_across_multiple_turns_has_unique_keys(self):
+        """Verify that when the same SKU appears in multiple turns, all button keys remain unique."""
+        resp = self.engine.process_query(self.session, "Show me laptops under ₹30,000")
+        self.assertGreater(len(resp.recommended_products), 0)
+        recommended_sku = resp.recommended_products[0].sku
+
+        captured_keys = []
+
+        def mock_button(*args, **kwargs):
+            if "key" in kwargs:
+                captured_keys.append(kwargs["key"])
+            return False
+
+        with patch("streamlit.markdown"), \
+             patch("streamlit.columns", return_value=[MagicMock(), MagicMock(), MagicMock()]), \
+             patch("streamlit.button", side_effect=mock_button), \
+             patch("streamlit.expander"):
+
+            # Render Turn 1
+            app.render_assistant_turn(resp, turn_id=1)
+            turn1_keys = list(captured_keys)
+
+            # Render Turn 3 with the exact same response containing the same SKU
+            app.render_assistant_turn(resp, turn_id=3)
+
+        # Ensure keys were generated
+        self.assertGreater(len(captured_keys), len(turn1_keys))
+        # Ensure ALL keys across both turns are strictly unique (no duplicate element key errors)
+        self.assertEqual(len(captured_keys), len(set(captured_keys)))
+
+        # Verify button keys include unique turn IDs
+        save_keys = [k for k in captured_keys if "btn_save" in k]
+        self.assertEqual(len(save_keys), 2)
+        self.assertNotEqual(save_keys[0], save_keys[1])
+        self.assertIn(f"btn_save_{recommended_sku}_t1_p0", save_keys[0])
+        self.assertIn(f"btn_save_{recommended_sku}_t3_p0", save_keys[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

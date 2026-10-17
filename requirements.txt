@@ -1,0 +1,6 @@
+# VitalForge R3: The Conversational Shopping Assistant That Doesn't Lie
+# Web demonstration UI:
+streamlit>=1.35.0
+
+# Optional testing:
+pytest>=8.0.0

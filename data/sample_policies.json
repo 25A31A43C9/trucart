@@ -1,0 +1,68 @@
+[
+  {
+    "section_id": "POL-RET-01",
+    "title": "Returns & Refund Policy",
+    "category": "Returns",
+    "content": "Customers may return items within 30 days of delivery for a full refund to the original payment method. Items must be in original, unused condition with all original packaging, tags, and accessories included. Return shipping is free on apparel and footwear size exchanges. For all other refunds, a flat ₹149.00 return shipping label fee is deducted from the refund total unless the item arrived defective or incorrect.",
+    "rules": [
+      "Return window is strictly 30 calendar days from recorded delivery date.",
+      "Items must be unused and retain original tags and packaging.",
+      "Free return shipping applies only to footwear and apparel size exchanges.",
+      "Standard refund shipping deduction is ₹149.00 unless defective.",
+      "Refunds are processed within 5-7 business days upon warehouse receipt."
+    ],
+    "keywords": ["return", "refund", "exchange", "30 days", "money back", "packaging", "restocking"]
+  },
+  {
+    "section_id": "POL-SHP-01",
+    "title": "Shipping Options & Delivery Timelines",
+    "category": "Shipping",
+    "content": "We offer Standard Ground Shipping (3-5 business days) for ₹99.00, or free on all orders over ₹1,499.00 before tax. Express Shipping (1-2 business days) is available for ₹299.00 across all eligible domestic pin codes. Orders placed before 2:00 PM IST Monday through Friday ship same-day. We do not currently support international freight or export shipping.",
+    "rules": [
+      "Standard shipping is free on orders over ₹1,499.00.",
+      "Standard shipping costs ₹99.00 and takes 3-5 business days.",
+      "Express shipping costs ₹299.00 and takes 1-2 business days.",
+      "Same-day dispatch cutoff is 2:00 PM IST on business days.",
+      "No international shipping currently supported."
+    ],
+    "keywords": ["shipping", "delivery", "free shipping", "express", "overnight", "timeline", "international"]
+  },
+  {
+    "section_id": "POL-WAR-01",
+    "title": "Hardware Limited Warranty",
+    "category": "Warranty",
+    "content": "All electronic products and kitchen appliances carry a 1-year limited hardware manufacturer warranty covering defects in materials and workmanship under ordinary consumer use. The warranty does not cover accidental damage, liquid spills, unauthorized modifications, or normal cosmetic wear and tear. To initiate a warranty claim, proof of purchase and serial number are required.",
+    "rules": [
+      "Electronics and appliances have 1-year limited warranty.",
+      "Covers manufacturing defects and workmanship.",
+      "Excludes accidental drops, liquid spills, and unauthorized tampering.",
+      "Proof of purchase and valid SKU/serial number required."
+    ],
+    "keywords": ["warranty", "repair", "defect", "guarantee", "1-year", "break", "replacement"]
+  },
+  {
+    "section_id": "POL-PRC-01",
+    "title": "Price Match & Discount Policy",
+    "category": "Pricing",
+    "content": "We match verifiable retail prices from qualified major national retailers (Amazon.in direct, Croma, Reliance Digital) for identical brand-new in-stock items within 14 days of purchase. We do not match third-party marketplace sellers, auction sites, clearance liquidations, refurbished goods, or typographical errors. We do not negotiate custom discounts or honor fabricated coupon codes.",
+    "rules": [
+      "Price match applies within 14 days of purchase against direct authorized retailers.",
+      "Excludes third-party marketplace sellers (e.g., eBay, unverified sellers).",
+      "Item must be identical SKU, brand new, and actively in stock at the competitor.",
+      "No arbitrary bargaining or unverified discount codes accepted."
+    ],
+    "keywords": ["price match", "discount", "coupon", "cheaper", "competitor", "bargain", "promo code"]
+  },
+  {
+    "section_id": "POL-DEF-01",
+    "title": "Damaged or Defective Items Policy",
+    "category": "Returns",
+    "content": "If an item arrives damaged, defective, or incorrect, please report it within 7 days of package delivery with photographic evidence. We provide an immediate free pre-paid return label and will expedite a replacement unit at zero additional cost or issue a complete 100% refund.",
+    "rules": [
+      "Must report damage within 7 days of delivery.",
+      "Photos of damage and packaging required.",
+      "Free replacement shipped immediately or 100% full refund with zero deduction."
+    ],
+    "keywords": ["damaged", "broken", "defective", "wrong item", "faulty", "replacement"]
+  }
+]
