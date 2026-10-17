@@ -733,6 +733,9 @@ def render_auth_view():
                     if auth_res.success:
                         st.session_state.authenticated_user = auth_res.user
                         st.session_state.session_token = auth_res.session_token
+                        st.session_state.messages = []
+                        st.session_state.compare_skus = []
+                        st.session_state.chat_session = engine.create_session()
                         # Restore user-scoped saved products
                         saved_skus = auth_provider.get_user_data(auth_res.user.id, "saved_products") or []
                         st.session_state.saved_products = {
@@ -774,7 +777,10 @@ def render_auth_view():
                     if reg_res.success:
                         st.session_state.authenticated_user = reg_res.user
                         st.session_state.session_token = reg_res.session_token
+                        st.session_state.messages = []
+                        st.session_state.compare_skus = []
                         st.session_state.saved_products = {}
+                        st.session_state.chat_session = engine.create_session()
                         st.rerun()
                     else:
                         st.error(reg_res.error_message)

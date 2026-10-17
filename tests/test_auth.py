@@ -173,6 +173,95 @@ class TestLocalAuthProvider(unittest.TestCase):
         # User A has no search history yet
         self.assertIsNone(self.auth.get_user_data(user_a.id, "chat_history"))
 
+    def test_expired_session_token_rejected(self):
+        """Verify that an expired session token is strictly rejected."""
+        from datetime import datetime, timedelta, timezone
+        user = self.auth.register("expired@test.com", "Password123", "Expired User").user
+        expired_token = "expired-token-123"
+        past_time = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+        self.store.create_session(user.id, expired_token, past_time)
+
+        # Retrieval must fail because expires_at < now
+        self.assertIsNone(self.auth.get_user_by_token(expired_token))
+        self.assertIsNone(self.store.get_user_by_session(expired_token))
+
+    def test_session_persistence_across_store_instances(self):
+        """Verify that user sessions and data persist across multiple store connections."""
+        reg = self.auth.register("persistent@test.com", "Password123", "Persistent User")
+        self.assertTrue(reg.success)
+        token = reg.session_token
+        user_id = reg.user.id
+
+        # Save user data
+        self.auth.set_user_data(user_id, "preferences", {"currency": "INR", "dark_mode": False})
+
+        # Create a completely new store instance pointing to the same SQLite database
+        new_store = UserStore(self.db_path)
+        new_auth = LocalAuthProvider(store=new_store)
+
+        # Retrieve user via token in the new instance
+        reloaded_user = new_auth.get_user_by_token(token)
+        self.assertIsNotNone(reloaded_user)
+        self.assertEqual(reloaded_user.id, user_id)
+        self.assertEqual(reloaded_user.email, "persistent@test.com")
+
+        # Retrieve user data in the new instance
+        reloaded_prefs = new_auth.get_user_data(user_id, "preferences")
+        self.assertEqual(reloaded_prefs, {"currency": "INR", "dark_mode": False})
+
+    def test_user_data_mutation_and_deletion_isolation(self):
+        """Verify that mutating or deleting User A's data has zero effect on User B."""
+        user_a = self.auth.register("ua@test.com", "Password123", "User A").user
+        user_b = self.auth.register("ub@test.com", "Password123", "User B").user
+
+        # User A saves laptops, User B saves audio
+        self.auth.set_user_data(user_a.id, "saved_products", ["VF-LAP-001"])
+        self.auth.set_user_data(user_b.id, "saved_products", ["VF-AUD-001"])
+
+        # User A updates saved items
+        self.auth.set_user_data(user_a.id, "saved_products", ["VF-LAP-001", "VF-LAP-002", "VF-LAP-003"])
+        self.assertEqual(len(self.auth.get_user_data(user_a.id, "saved_products")), 3)
+        self.assertEqual(self.auth.get_user_data(user_b.id, "saved_products"), ["VF-AUD-001"])
+
+        # User A deletes their saved items
+        self.store.delete_user_data(user_a.id, "saved_products")
+        self.assertIsNone(self.auth.get_user_data(user_a.id, "saved_products"))
+        self.assertEqual(self.auth.get_user_data(user_b.id, "saved_products"), ["VF-AUD-001"])
+
+    def test_no_plaintext_passwords_stored(self):
+        """Verify that raw passwords are never stored in the database."""
+        raw_password = "SecretPassword123"
+        self.auth.register("vault@test.com", raw_password, "Vault User")
+
+        with self.store._connection() as conn:
+            row = conn.execute("SELECT password_hash FROM users WHERE email = 'vault@test.com'").fetchone()
+            self.assertIsNotNone(row)
+            stored_hash = row["password_hash"]
+
+            # Must start with algorithm identifier and 600,000 iterations
+            self.assertTrue(stored_hash.startswith("pbkdf2_sha256$600000$"))
+            # Plaintext password must NOT appear in the hash
+            self.assertNotIn(raw_password, stored_hash)
+
+            # Query all columns as text: plaintext password must not exist anywhere in database
+            all_rows = conn.execute("SELECT * FROM users WHERE email = 'vault@test.com'").fetchone()
+            row_dict = dict(all_rows)
+            for val in row_dict.values():
+                self.assertNotIn(raw_password, str(val))
+
+    def test_sql_injection_defense(self):
+        """Verify parameterized queries prevent SQL injection payloads in email and login."""
+        payload_email = "victim' OR '1'='1"
+        payload_pass = "' OR '1'='1' --"
+
+        # Email validation should cleanly catch invalid email format
+        res = self.auth.register(payload_email, "ValidPassword123", "SQL Injection Test")
+        self.assertFalse(res.success)
+
+        # Login attempt with injection payload must fail cleanly without SQL errors
+        res_login = self.auth.login(payload_email, payload_pass)
+        self.assertFalse(res_login.success)
+
 
 class TestSupabaseAuthProviderFallback(unittest.TestCase):
     def test_factory_returns_local_when_no_supabase_env(self):
