@@ -250,6 +250,38 @@ class TestFrontendIntegration(unittest.TestCase):
         self.assertEqual(app.auth_provider.get_user_data(u1.id, "saved_products"), ["VF-LAP-001"])
         self.assertEqual(app.auth_provider.get_user_data(u2.id, "saved_products"), ["VF-AUD-001"])
 
+    def test_voice_input_widget_rendering(self):
+        """Verify voice input widget renders browser speech recognition with language locale."""
+        with patch("streamlit.components.v1.html") as mock_html:
+            # English
+            app.render_voice_input_widget(lang="en", widget_id="test_en")
+            mock_html.assert_called()
+            html_en = str(mock_html.call_args[0][0])
+            self.assertIn("en-IN", html_en)
+            self.assertIn("webkitSpeechRecognition", html_en)
+
+            # Hindi
+            app.render_voice_input_widget(lang="hi", widget_id="test_hi")
+            html_hi = str(mock_html.call_args[0][0])
+            self.assertIn("hi-IN", html_hi)
+
+            # Telugu
+            app.render_voice_input_widget(lang="te", widget_id="test_te")
+            html_te = str(mock_html.call_args[0][0])
+            self.assertIn("te-IN", html_te)
+
+    def test_voice_response_controls_rendering(self):
+        """Verify browser text-to-speech controls render play/stop buttons and voice selector."""
+        with patch("streamlit.components.v1.html") as mock_html:
+            app.render_voice_response_controls("Here are the best laptops found", turn_id=1, lang="en")
+            mock_html.assert_called()
+            html_content = str(mock_html.call_args[0][0])
+            self.assertIn("speechSynthesis", html_content)
+            self.assertIn("SpeechSynthesisUtterance", html_content)
+            self.assertIn("playTTS_1", html_content)
+            self.assertIn("stopTTS_1", html_content)
+            self.assertIn("tts-voice-select-1", html_content)
+
 
 if __name__ == "__main__":
     unittest.main()

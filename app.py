@@ -7,6 +7,7 @@ Production-grade, evidence-grounded conversational commerce interface.
 from __future__ import annotations
 import json
 import streamlit as st
+import streamlit.components.v1 as components
 from typing import Any, Dict, List, Optional
 
 from vitalforge.engine import VitalForgeEngine
@@ -772,6 +773,231 @@ def render_assistant_turn(resp: AssistantResponse, turn_id: Any = 0):
                     for cit in f.citations:
                         st.caption(f"  {t('verified_truth_citation', lang, citation=cit.to_citation_str())}")
 
+        # Browser-native Text-To-Speech (TTS) Voice Controls (Explicit playback only, never autoplays)
+        clean_speech_text = resp.summary.replace('"', '\\"').replace("'", "\\'").replace("\n", " ")
+        render_voice_response_controls(clean_speech_text, turn_id=turn_id, lang=lang)
+
+
+def render_voice_response_controls(text_to_speak: str, turn_id: Any = 0, lang: str = "en"):
+    """
+    Renders browser-supported Text-to-Speech (TTS) playback controls.
+    Explicit play/stop controls with browser voice selection.
+    Never autoplays audio. Gracefully degrades if Web Speech Synthesis is unavailable.
+    """
+    voice_locale = "en-IN" if lang == "en" else ("hi-IN" if lang == "hi" else "te-IN")
+    play_label = t("voice_speak_response", lang)
+    stop_label = t("voice_stop_speaking", lang)
+
+    tts_html = f"""
+    <div id="tts-container-{turn_id}" style="margin-top:0.6rem; padding:0.45rem 0.75rem; background:#FAFAF8; border:1px solid #E5E6E3; border-radius:10px; display:inline-flex; align-items:center; gap:0.6rem; font-family:'Plus Jakarta Sans',sans-serif; font-size:0.82rem;">
+        <button id="tts-btn-play-{turn_id}" onclick="playTTS_{turn_id}()" style="background:#FFFFFF; border:1px solid #D1D3CD; color:#121316; padding:0.25rem 0.65rem; border-radius:6px; font-weight:600; cursor:pointer; font-size:0.8rem; display:inline-flex; align-items:center; gap:0.35rem;">
+            {play_label}
+        </button>
+        <button id="tts-btn-stop-{turn_id}" onclick="stopTTS_{turn_id}()" style="background:#FFFFFF; border:1px solid #D1D3CD; color:#991B1B; padding:0.25rem 0.65rem; border-radius:6px; font-weight:600; cursor:pointer; font-size:0.8rem; display:inline-flex; align-items:center; gap:0.35rem;">
+            {stop_label}
+        </button>
+        <select id="tts-voice-select-{turn_id}" onchange="changeVoice_{turn_id}()" style="border:1px solid #D1D3CD; border-radius:6px; padding:0.2rem 0.4rem; font-size:0.75rem; background:#FFFFFF; color:#4B4E54; max-width:180px;">
+            <option value="">Browser Voice (Default)</option>
+        </select>
+        <span id="tts-status-{turn_id}" style="font-size:0.75rem; color:#737780;"></span>
+    </div>
+
+    <script>
+    (function() {{
+        var synth = window.speechSynthesis;
+        var text = "{text_to_speak}";
+        var locale = "{voice_locale}";
+        var voices = [];
+        var voiceSelect = document.getElementById("tts-voice-select-{turn_id}");
+        var statusSpan = document.getElementById("tts-status-{turn_id}");
+
+        function populateVoices() {{
+            if (!synth) {{
+                if (statusSpan) statusSpan.innerText = "Speech synthesis unsupported";
+                return;
+            }}
+            voices = synth.getVoices();
+            if (!voices || voices.length === 0) return;
+            voiceSelect.innerHTML = "";
+            
+            // Add matched language voices first
+            var matchFound = false;
+            voices.forEach(function(voice, index) {{
+                var opt = document.createElement("option");
+                opt.value = index;
+                opt.text = voice.name + " (" + voice.lang + ")";
+                if (voice.lang && (voice.lang.startsWith("{lang}") || voice.lang.includes(locale))) {{
+                    opt.selected = true;
+                    matchFound = true;
+                }}
+                voiceSelect.appendChild(opt);
+            }});
+            if (!matchFound && voices.length > 0) {{
+                voiceSelect.selectedIndex = 0;
+            }}
+        }}
+
+        if (synth) {{
+            populateVoices();
+            if (synth.onvoiceschanged !== undefined) {{
+                synth.onvoiceschanged = populateVoices;
+            }}
+        }}
+
+        window.playTTS_{turn_id} = function() {{
+            if (!synth) {{
+                alert("Speech synthesis is not supported on this browser.");
+                return;
+            }}
+            synth.cancel(); // Stop any previous speech
+            var utter = new SpeechSynthesisUtterance(text);
+            utter.lang = locale;
+            utter.rate = 1.0;
+            
+            var selectedIdx = voiceSelect.value;
+            if (voices[selectedIdx]) {{
+                utter.voice = voices[selectedIdx];
+            }}
+
+            utter.onstart = function() {{
+                if (statusSpan) statusSpan.innerText = "Speaking...";
+            }};
+            utter.onend = function() {{
+                if (statusSpan) statusSpan.innerText = "";
+            }};
+            utter.onerror = function() {{
+                if (statusSpan) statusSpan.innerText = "Speech playback error";
+            }};
+            synth.speak(utter);
+        }};
+
+        window.stopTTS_{turn_id} = function() {{
+            if (synth) {{
+                synth.cancel();
+                if (statusSpan) statusSpan.innerText = "";
+            }}
+        }};
+
+        window.changeVoice_{turn_id} = function() {{
+            // Ready for next speech invocation
+        }};
+    }})();
+    </script>
+    """
+    components.html(tts_html, height=48)
+
+
+def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
+    """
+    Renders browser-supported Web Speech Recognition microphone component.
+    Fills transcript into search input and allows one-click execution.
+    Gracefully notifies on permission denial, recognition error, or unsupported browser.
+    """
+    voice_locale = "en-IN" if lang == "en" else ("hi-IN" if lang == "hi" else "te-IN")
+    listen_tooltip = t("voice_input_tooltip", lang)
+
+    voice_html = f"""
+    <div style="font-family:'Plus Jakarta Sans',sans-serif; margin: 0.25rem 0;">
+        <div style="display:flex; align-items:center; gap:0.5rem; justify-content:center;">
+            <button id="mic-btn-{widget_id}" onclick="toggleRecognition_{widget_id}()" title="{listen_tooltip}" style="background:#FFFFFF; border:1.5px solid #84CC16; color:#121316; border-radius:9999px; padding:0.35rem 0.85rem; font-size:0.83rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:0.4rem; box-shadow:0 1px 4px rgba(132,204,22,0.2);">
+                <span id="mic-icon-{widget_id}">🎤</span>
+                <span id="mic-text-{widget_id}">{listen_tooltip}</span>
+            </button>
+        </div>
+        <div id="mic-status-{widget_id}" style="text-align:center; font-size:0.78rem; color:#4B4E54; margin-top:0.35rem; min-height:1.2rem;"></div>
+    </div>
+
+    <script>
+    (function() {{
+        var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        var recognition = null;
+        var isListening = false;
+        var statusEl = document.getElementById("mic-status-{widget_id}");
+        var btnEl = document.getElementById("mic-btn-{widget_id}");
+        var iconEl = document.getElementById("mic-icon-{widget_id}");
+        var textEl = document.getElementById("mic-text-{widget_id}");
+
+        if (!SpeechRec) {{
+            if (btnEl) {{
+                btnEl.onclick = function() {{
+                    if (statusEl) statusEl.innerHTML = "<span style='color:#991B1B;'>⚠️ Browser speech recognition not supported. Use keyboard search.</span>";
+                }};
+            }}
+            return;
+        }}
+
+        recognition = new SpeechRec();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = "{voice_locale}";
+
+        recognition.onstart = function() {{
+            isListening = true;
+            if (statusEl) statusEl.innerHTML = "<span style='color:#3F6212; font-weight:600;'>🟢 Listening in {voice_locale}... Speak your shopping query now.</span>";
+            if (btnEl) btnEl.style.background = "#F7FEE7";
+            if (iconEl) iconEl.innerText = "🔴";
+            if (textEl) textEl.innerText = "Listening...";
+        }};
+
+        recognition.onresult = function(event) {{
+            var transcript = event.results[0][0].transcript;
+            if (transcript && transcript.trim()) {{
+                if (statusEl) statusEl.innerHTML = "<b>Transcribed:</b> \\"" + transcript + "\\"";
+                
+                // Try to find the Streamlit input field and fill it
+                try {{
+                    var inputs = window.parent.document.querySelectorAll('input[type="text"]');
+                    if (inputs && inputs.length > 0) {{
+                        var target = inputs[inputs.length - 1]; // active search bar
+                        target.value = transcript;
+                        target.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                        target.focus();
+                    }}
+                }} catch(e) {{}}
+            }} else {{
+                if (statusEl) statusEl.innerHTML = "<span style='color:#737780;'>Empty speech input received.</span>";
+            }}
+        }};
+
+        recognition.onerror = function(event) {{
+            isListening = false;
+            resetBtn();
+            if (event.error === 'not-allowed' || event.error === 'permission-denied') {{
+                if (statusEl) statusEl.innerHTML = "<span style='color:#991B1B;'>🚫 Microphone access denied. Allow microphone permission in browser settings.</span>";
+            }} else if (event.error === 'no-speech') {{
+                if (statusEl) statusEl.innerHTML = "<span style='color:#737780;'>No speech detected. Click mic to retry.</span>";
+            }} else {{
+                if (statusEl) statusEl.innerHTML = "<span style='color:#991B1B;'>Speech error: " + event.error + "</span>";
+            }}
+        }};
+
+        recognition.onend = function() {{
+            isListening = false;
+            resetBtn();
+        }};
+
+        function resetBtn() {{
+            if (btnEl) btnEl.style.background = "#FFFFFF";
+            if (iconEl) iconEl.innerText = "🎤";
+            if (textEl) textEl.innerText = "{listen_tooltip}";
+        }}
+
+        window.toggleRecognition_{widget_id} = function() {{
+            if (isListening) {{
+                recognition.stop();
+            }} else {{
+                try {{
+                    recognition.start();
+                }} catch(err) {{
+                    if (statusEl) statusEl.innerHTML = "<span style='color:#991B1B;'>Microphone error: " + err.message + "</span>";
+                }}
+            }}
+        }};
+    }})();
+    </script>
+    """
+    components.html(voice_html, height=65)
+
 
 def render_top_navigation():
     """Renders the top navigation header with TruCart wordmark, language selector, and user status."""
@@ -989,7 +1215,10 @@ else:
                 with st.container():
                     render_assistant_turn(msg["response"], turn_id=turn_idx)
 
-        st.markdown("<br><br>", unsafe_allow_html=True)
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        # Voice Input Component for Conversation Mode (Modular fallback, does not block typed input)
+        render_voice_input_widget(lang=lang, widget_id="conv_followup")
 
         # Fixed bottom chat input for follow-ups (Submits on Enter natively)
         follow_up_query = st.chat_input(t("follow_up_input_placeholder", lang))
@@ -1012,6 +1241,9 @@ else:
             """,
             unsafe_allow_html=True,
         )
+
+        # Browser Voice Input Control (Speak query naturally, fills input)
+        render_voice_input_widget(lang=lang, widget_id="hero_search")
 
         # Primary Chat Input Form (Submits on Enter key & Send button without duplicate triggers)
         with st.form(key="hero_chat_form", clear_on_submit=True):

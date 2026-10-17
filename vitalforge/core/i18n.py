@@ -130,6 +130,13 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "cat_audio": "🎧 Audio Gear (3 SKUs)",
         "cat_footwear": "👟 Footwear (2 SKUs)",
         "cat_kitchen": "☕ Kitchen (2 SKUs)",
+
+        # Voice & Speech Controls
+        "voice_input_tooltip": "🎤 Voice Search (Speak naturally)",
+        "voice_unsupported": "Speech recognition is not supported in this browser. Please use keyboard input.",
+        "voice_listening": "Listening... Speak your shopping request now.",
+        "voice_speak_response": "🔊 Listen to Response",
+        "voice_stop_speaking": "⏹️ Stop Voice",
     },
     "hi": {
         # App branding & navigation
@@ -237,6 +244,13 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "cat_audio": "🎧 ऑडियो गियर (3 SKUs)",
         "cat_footwear": "👟 जूते / फुटवियर (2 SKUs)",
         "cat_kitchen": "☕ रसोई उपकरण (2 SKUs)",
+
+        # Voice & Speech Controls
+        "voice_input_tooltip": "🎤 वॉइस सर्च (स्वाभाविक रूप से बोलें)",
+        "voice_unsupported": "इस ब्राउज़र में स्पीच रिकग्निशन समर्थित नहीं है। कृपया कीबोर्ड का उपयोग करें।",
+        "voice_listening": "सुन रहे हैं... कृपया अपना शॉपिंग प्रश्न बोलें।",
+        "voice_speak_response": "🔊 उत्तर सुनें",
+        "voice_stop_speaking": "⏹️ आवाज़ रोकें",
     },
     "te": {
         # App branding & navigation
@@ -344,6 +358,13 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "cat_audio": "🎧 ఆడియో గేర్ (3 SKUs)",
         "cat_footwear": "👟 పాదరక్షలు (2 SKUs)",
         "cat_kitchen": "☕ కిచెన్ ఉపకరణాలు (2 SKUs)",
+
+        # Voice & Speech Controls
+        "voice_input_tooltip": "🎤 వాయిస్ సెర్చ్ (సహజంగా మాట్లాడండి)",
+        "voice_unsupported": "ఈ బ్రౌజర్‌లో స్పీచ్ రికగ్నిషన్ సపోర్ట్ లేదు. దయచేసి కీబోర్డ్ ఉపయోగించండి.",
+        "voice_listening": "వింటున్నాము... దయచేసి మీ షాపింగ్ అభ్యర్థనను మాట్లాడండి.",
+        "voice_speak_response": "🔊 సమాధానం వినండి",
+        "voice_stop_speaking": "⏹️ వాయిస్ ఆపండి",
     },
 }
 
