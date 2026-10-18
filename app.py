@@ -429,6 +429,9 @@ if "selected_language" not in st.session_state:
 if "transcribed_query" not in st.session_state:
     st.session_state.transcribed_query = ""
 
+if "pending_search_query" not in st.session_state:
+    st.session_state.pending_search_query = None
+
 if "last_submitted_query" not in st.session_state:
     st.session_state.last_submitted_query = ""
 
@@ -490,7 +493,7 @@ def handle_query_submission(query_text: str):
 
     st.session_state.last_submitted_query = clean_text
     st.session_state.transcribed_query = clean_text
-    st.session_state["home_query_input"] = clean_text
+    st.session_state.pending_search_query = clean_text
     st.session_state.messages.append({"role": "user", "content": clean_text})
     response = engine.process_query(st.session_state.chat_session, clean_text)
     st.session_state.last_search_results = response
@@ -503,7 +506,7 @@ def reset_active_chat():
     st.session_state.chat_session = engine.create_session()
     st.session_state.messages = []
     st.session_state.transcribed_query = ""
-    st.session_state["home_query_input"] = ""
+    st.session_state.pending_search_query = ""
     st.session_state.last_submitted_query = ""
     st.session_state.last_search_results = None
     st.session_state.last_processed_voice_id = None
@@ -559,7 +562,7 @@ def logout_user():
     st.session_state.saved_products = {}
     st.session_state.compare_skus = []
     st.session_state.transcribed_query = ""
-    st.session_state["home_query_input"] = ""
+    st.session_state.pending_search_query = ""
     st.session_state.last_submitted_query = ""
     st.session_state.last_search_results = None
     st.session_state.last_processed_voice_id = None
@@ -1045,7 +1048,7 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
             st.session_state.last_processed_voice_id = rec_id
             if transcript:
                 st.session_state.transcribed_query = transcript
-                st.session_state["home_query_input"] = transcript
+                st.session_state.pending_search_query = transcript
                 st.session_state.voice_submitted_this_cycle = True
                 st.session_state.is_processing_query = True
                 try:
@@ -1346,6 +1349,13 @@ else:
             unsafe_allow_html=True,
         )
 
+        # Safely sync any pending voice transcript or query to home_query_input BEFORE widget is instantiated
+        if st.session_state.get("pending_search_query") is not None:
+            st.session_state["home_query_input"] = st.session_state["pending_search_query"]
+            st.session_state["pending_search_query"] = None
+        elif "home_query_input" not in st.session_state:
+            st.session_state["home_query_input"] = st.session_state.get("transcribed_query", "")
+
         # Product Search Toolbar: Search input, voice search button, and submit button aligned side by side
         search_col1, search_col2, search_col3 = st.columns([6, 2.3, 1.2])
         with search_col1:
@@ -1354,7 +1364,6 @@ else:
                 placeholder=t("hero_search_placeholder", lang),
                 label_visibility="collapsed",
                 key="home_query_input",
-                value=st.session_state.get("transcribed_query", ""),
             )
         with search_col2:
             render_voice_input_widget(lang=lang, widget_id="hero_search")

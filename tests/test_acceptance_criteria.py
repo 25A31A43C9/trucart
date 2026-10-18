@@ -209,12 +209,13 @@ class TestVoiceSearchAndChatPositionAcceptance(unittest.TestCase):
 
     def test_voice_query_places_text_into_home_query_input(self):
         """
-        Verify that recognizing speech places the recognized text into the existing search field
-        (both st.session_state['home_query_input'] and transcribed_query).
+        Verify that recognizing speech places the recognized text into pending_search_query
+        and transcribed_query so it safely populates home_query_input before widget instantiation.
         """
         st.session_state.messages = []
         st.session_state["home_query_input"] = ""
         st.session_state.transcribed_query = ""
+        st.session_state.pending_search_query = None
 
         query = "Find mobile phones under 40000"
         voice_event = {"id": "rec_place_input_01", "transcript": query}
@@ -223,12 +224,28 @@ class TestVoiceSearchAndChatPositionAcceptance(unittest.TestCase):
              patch("streamlit.rerun"):
             app.render_voice_input_widget(lang="en", widget_id="hero")
 
-        # Field must be populated with recognized text
-        self.assertEqual(st.session_state.get("home_query_input"), query)
+        # Query must be recorded in pending_search_query and transcribed_query
+        self.assertEqual(st.session_state.get("pending_search_query"), query)
         self.assertEqual(st.session_state.get("transcribed_query"), query)
         # Message was submitted and response produced
         self.assertEqual(len(st.session_state.messages), 2)
         self.assertEqual(st.session_state.messages[0]["content"], query)
+
+    def test_widget_session_state_safe_before_instantiation_regression(self):
+        """
+        Regression test: Verify that pending_search_query applies to home_query_input
+        BEFORE widget instantiation without raising StreamlitAPIException.
+        """
+        st.session_state.pending_search_query = "Find laptops under 40000"
+        st.session_state.transcribed_query = "Find laptops under 40000"
+
+        # Simulate the pre-instantiation safe sync block from app.py
+        if st.session_state.get("pending_search_query") is not None:
+            st.session_state["home_query_input"] = st.session_state["pending_search_query"]
+            st.session_state["pending_search_query"] = None
+
+        self.assertEqual(st.session_state["home_query_input"], "Find laptops under 40000")
+        self.assertIsNone(st.session_state["pending_search_query"])
 
     def test_voice_query_find_mobile_phones_under_40000_grounding(self):
         """

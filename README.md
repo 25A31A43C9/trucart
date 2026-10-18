@@ -102,7 +102,12 @@ Launch the interactive web shopping assistant:
 ```powershell
 py -m streamlit run app.py
 ```
-Open **http://localhost:8501** in your browser.
+*(Alternatively, execute `./run_app.ps1` or double-click `run_app.bat`)*
+
+> **Note on PowerShell `streamlit : The term 'streamlit' is not recognized`:**  
+> On Windows, pip installs CLI executables into Python's user `Scripts\` directory, which is often not present in system `$env:PATH`. Using `py -m streamlit run app.py` (or `./run_app.ps1`) runs Streamlit directly via Python module execution in the active environment without requiring manual PATH changes.
+
+Open **http://localhost:8501** (or port specified) in your browser.
 
 #### Secure Access & Instant Demo Credentials
 VitalForge R3 gates access to authenticated shoppers to guarantee end-to-end data segregation.
