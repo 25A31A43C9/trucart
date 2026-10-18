@@ -317,6 +317,37 @@ class TestVoiceSearchAndChatPositionAcceptance(unittest.TestCase):
             self.assertEqual(kwargs["voice_locale"], "te-IN")
             self.assertEqual(kwargs["tooltip"], app.t("voice_input_tooltip", "te"))
 
+    def test_identical_consecutive_voice_queries_execute_fresh_searches(self):
+        """
+        Verify that speaking the same query again (e.g. 'laptop' then 'laptop' with new rec_ids)
+        executes fresh searches and does not get stuck or blocked by stale result filters.
+        """
+        st.session_state.chat_session = self.engine.create_session()
+        st.session_state.messages = []
+        st.session_state.last_processed_voice_id = None
+        st.session_state.voice_submitted_this_cycle = False
+
+        # First utterance: "laptop"
+        with patch("app.voice_input_widget", return_value={"id": "rec_lap_01", "transcript": "laptop"}), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+
+        self.assertEqual(len(st.session_state.messages), 2)
+        self.assertEqual(st.session_state.messages[0]["content"], "laptop")
+        self.assertEqual(st.session_state.last_processed_voice_id, "rec_lap_01")
+        self.assertFalse(st.session_state.is_processing_query)
+
+        # Second utterance with fresh recording ID: "laptop"
+        st.session_state.voice_submitted_this_cycle = False
+        with patch("app.voice_input_widget", return_value={"id": "rec_lap_02", "transcript": "laptop"}), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="conv_followup")
+
+        self.assertEqual(len(st.session_state.messages), 4)
+        self.assertEqual(st.session_state.messages[2]["content"], "laptop")
+        self.assertEqual(st.session_state.last_processed_voice_id, "rec_lap_02")
+        self.assertFalse(st.session_state.is_processing_query)
+
 
 if __name__ == "__main__":
     unittest.main()

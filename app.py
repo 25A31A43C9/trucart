@@ -474,14 +474,14 @@ def get_current_lang() -> str:
     return st.session_state.get("selected_language", DEFAULT_LANGUAGE)
 
 
-def handle_query_submission(query_text: str):
+def handle_query_submission(query_text: str, is_voice: bool = False):
     """Processes query cleanly, preventing duplicate submissions or empty queries."""
     clean_text = query_text.strip() if query_text else ""
     if not clean_text:
         return
 
-    # Guard against duplicate concurrent execution (e.g. microphone callback and form submission firing for same query)
-    if st.session_state.messages and len(st.session_state.messages) >= 2:
+    # Guard against duplicate concurrent execution (e.g. form submission firing in the same cycle as voice submission)
+    if not is_voice and st.session_state.messages and len(st.session_state.messages) >= 2:
         last_user_msg = st.session_state.messages[-2]
         if (
             last_user_msg.get("role") == "user"
@@ -1052,7 +1052,7 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
                 st.session_state.voice_submitted_this_cycle = True
                 st.session_state.is_processing_query = True
                 try:
-                    handle_query_submission(transcript)
+                    handle_query_submission(transcript, is_voice=True)
                 finally:
                     st.session_state.is_processing_query = False
                 st.rerun()

@@ -152,7 +152,7 @@
                 if (args.voice_locale) currentLocale = args.voice_locale;
                 if (args.tooltip) {
                     currentTooltip = args.tooltip;
-                    if (!isListening && !isSubmitting) {
+                    if (!isListening && !isSubmitting && !isProcessing) {
                         label.innerText = currentTooltip;
                     }
                 }
@@ -163,13 +163,15 @@
                         icon.innerText = "⏳";
                         label.innerText = "Searching...";
                         status.innerHTML = "<span style='color:#737780;'>Processing query...</span>";
-                    } else if (isSubmitting) {
+                    } else {
                         isSubmitting = false;
                         resetBtn();
                         status.innerHTML = "";
-                    } else {
-                        btn.disabled = false;
                     }
+                } else if (!isListening) {
+                    // Default safe reset if no is_processing argument is provided
+                    isSubmitting = false;
+                    resetBtn();
                 }
                 updateFrameHeight();
             }
@@ -255,6 +257,16 @@
                     transcript: cleanQuery
                 }
             });
+
+            // Safety fallback: if Streamlit rerun takes longer or view transitions, reset searching state after 4s
+            setTimeout(function() {
+                if (isSubmitting) {
+                    isSubmitting = false;
+                    resetBtn();
+                    status.innerHTML = "";
+                    updateFrameHeight();
+                }
+            }, 4000);
         };
 
         recognition.onerror = function(event) {
