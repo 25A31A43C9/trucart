@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TruCart Voice Input</title>
+    <title>TrueCart Voice Input</title>
     <style>
         * {
             box-sizing: border-box;
@@ -18,16 +18,17 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 4px 0;
+            padding: 2px 0;
         }
-        .mic-container {
+        .trucart-voice-box {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 6px;
+            justify-content: center;
+            gap: 5px;
             width: 100%;
         }
-        .mic-btn {
+        .trucart-mic-btn {
             background: #FFFFFF;
             border: 1.5px solid #84CC16;
             color: #121316;
@@ -44,32 +45,28 @@
             outline: none;
             user-select: none;
         }
-        .mic-btn:hover:not(:disabled) {
+        .trucart-mic-btn:hover:not(:disabled) {
             background: #F7FEE7;
             border-color: #65A30D;
             box-shadow: 0 2px 8px rgba(132, 204, 22, 0.35);
         }
-        .mic-btn:disabled {
+        .trucart-mic-btn:disabled {
             opacity: 0.65;
             cursor: not-allowed;
             border-color: #D1D3CD;
             background: #F4F4F1;
         }
-        .mic-btn.listening {
+        .trucart-mic-btn.listening {
             background: #F7FEE7;
             border-color: #4D7C0F;
-            animation: pulse-ring 1.5s infinite;
+            animation: tc-pulse 1.5s infinite;
         }
-        @keyframes pulse-ring {
+        @keyframes tc-pulse {
             0% { box-shadow: 0 0 0 0 rgba(132, 204, 22, 0.6); }
             70% { box-shadow: 0 0 0 8px rgba(132, 204, 22, 0); }
             100% { box-shadow: 0 0 0 0 rgba(132, 204, 22, 0); }
         }
-        .mic-icon {
-            font-size: 1rem;
-            line-height: 1;
-        }
-        .mic-status {
+        .trucart-status {
             font-size: 0.8rem;
             color: #4B4E54;
             min-height: 1.25rem;
@@ -77,26 +74,15 @@
             max-width: 95%;
             word-break: break-word;
         }
-        .status-success {
-            color: #3F6212;
-            font-weight: 600;
-        }
-        .status-error {
-            color: #991B1B;
-            font-weight: 600;
-        }
-        .status-muted {
-            color: #737780;
-        }
     </style>
 </head>
 <body>
-    <div class="mic-container" id="root">
-        <button id="mic-btn" class="mic-btn" type="button">
-            <span id="mic-icon" class="mic-icon">🎤</span>
+    <div class="trucart-voice-box" id="voice-root">
+        <button id="mic-btn" class="trucart-mic-btn" type="button">
+            <span id="mic-icon">🎤</span>
             <span id="mic-label">Search with voice</span>
         </button>
-        <div id="mic-status" class="mic-status"></div>
+        <div id="mic-status" class="trucart-status"></div>
     </div>
 
     <script>
@@ -108,48 +94,52 @@
         var currentLocale = "en-IN";
         var currentTooltip = "Search with voice";
         var isProcessing = false;
+        var readyAcknowledged = false;
 
         var btn = document.getElementById("mic-btn");
         var icon = document.getElementById("mic-icon");
         var label = document.getElementById("mic-label");
         var status = document.getElementById("mic-status");
-        var root = document.getElementById("root");
+        var root = document.getElementById("voice-root");
 
-        function sendToStreamlit(type, data) {
-            var outData = Object.assign({
+        function sendMsg(type, data) {
+            var msg = Object.assign({
                 isStreamlitMessage: true,
-                type: type,
+                type: type
             }, data || {});
-            window.parent.postMessage(outData, "*");
+            window.parent.postMessage(msg, "*");
+        }
+
+        function notifyComponentReady() {
+            sendMsg("streamlit:componentReady", { apiVersion: 1 });
         }
 
         function updateFrameHeight() {
-            var h = root.offsetHeight + 12;
-            sendToStreamlit("streamlit:setFrameHeight", { height: Math.max(h, 48) });
+            var h = root.offsetHeight + 10;
+            sendMsg("streamlit:setFrameHeight", { height: Math.max(h, 54) });
         }
 
-        function setStatus(html, className) {
-            status.innerHTML = html;
-            status.className = "mic-status " + (className || "");
-            updateFrameHeight();
-        }
+        // 1. Send componentReady immediately on script evaluation
+        notifyComponentReady();
 
-        function resetBtn() {
-            btn.className = "mic-btn";
-            btn.disabled = isProcessing;
-            icon.innerText = "🎤";
-            label.innerText = currentTooltip;
-            isListening = false;
-            updateFrameHeight();
-        }
+        // 2. Handshake heartbeat: Repeat every 80ms until Streamlit parent confirms connection
+        var handshakeTimer = setInterval(function() {
+            if (readyAcknowledged) {
+                clearInterval(handshakeTimer);
+                return;
+            }
+            notifyComponentReady();
+        }, 80);
 
-        // Streamlit Component Protocol: Receive parameters from Python
+        // Listen for Streamlit render events
         window.addEventListener("message", function(event) {
-            if (event.data && event.data.type === "streamlit:render") {
+            if (!event.data || typeof event.data !== "object") return;
+            if (event.data.type === "streamlit:render") {
+                readyAcknowledged = true;
+                clearInterval(handshakeTimer);
+
                 var args = event.data.args || {};
-                if (args.voice_locale) {
-                    currentLocale = args.voice_locale;
-                }
+                if (args.voice_locale) currentLocale = args.voice_locale;
                 if (args.tooltip) {
                     currentTooltip = args.tooltip;
                     if (!isListening && !isSubmitting) {
@@ -160,11 +150,11 @@
                     isProcessing = !!args.is_processing;
                     if (isProcessing) {
                         btn.disabled = true;
-                        setStatus("Processing query...", "status-muted");
+                        status.innerHTML = "<span style='color:#737780;'>Processing query...</span>";
                     } else if (isSubmitting) {
                         isSubmitting = false;
                         resetBtn();
-                        setStatus("", "");
+                        status.innerHTML = "";
                     } else {
                         btn.disabled = false;
                     }
@@ -173,11 +163,20 @@
             }
         });
 
+        function resetBtn() {
+            btn.className = "trucart-mic-btn";
+            btn.disabled = isProcessing;
+            icon.innerText = "🎤";
+            label.innerText = currentTooltip;
+            isListening = false;
+            updateFrameHeight();
+        }
+
         if (!SpeechRec) {
             btn.onclick = function() {
-                setStatus("⚠️ Browser speech recognition is not supported in this browser. Please use the search bar.", "status-error");
+                status.innerHTML = "<span style='color:#991B1B;'>⚠️ Browser speech recognition is not supported in this browser. Please use the search bar.</span>";
+                updateFrameHeight();
             };
-            sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
             updateFrameHeight();
             return;
         }
@@ -189,17 +188,18 @@
         recognition.onstart = function() {
             isListening = true;
             isSubmitting = false;
-            btn.className = "mic-btn listening";
+            btn.className = "trucart-mic-btn listening";
             icon.innerText = "🔴";
             label.innerText = "Listening...";
-            setStatus("🟢 Listening in " + currentLocale + "... Speak your shopping query now.", "status-success");
+            status.innerHTML = "<span style='color:#3F6212; font-weight:600;'>🟢 Listening in " + currentLocale + "... Speak your shopping query now.</span>";
+            updateFrameHeight();
         };
 
         recognition.onresult = function(event) {
             if (!event.results || event.results.length === 0) return;
             var transcript = event.results[0][0].transcript;
             if (!transcript || !transcript.trim()) {
-                setStatus("No speech detected. Click mic to retry.", "status-muted");
+                status.innerHTML = "<span style='color:#737780;'>No speech detected. Click mic to retry.</span>";
                 resetBtn();
                 return;
             }
@@ -210,10 +210,11 @@
             btn.disabled = true;
             icon.innerText = "⏳";
             label.innerText = "Searching...";
-            setStatus("✅ Transcribed: \\"" + cleanQuery.replace(/"/g, '&quot;') + "\\" &bull; Searching...", "status-success");
+            status.innerHTML = "<span style='color:#3F6212; font-weight:700;'>✅ Transcribed: \\"" + cleanQuery.replace(/"/g, '&quot;') + "\\" &bull; Searching...</span>";
+            updateFrameHeight();
 
-            // Automatic single submission to Python using Streamlit's official component protocol
-            sendToStreamlit("streamlit:setComponentValue", {
+            // Automatic single submission to Python using Streamlit's official custom component protocol
+            sendMsg("streamlit:setComponentValue", {
                 value: {
                     id: String(Date.now()) + "_" + Math.floor(Math.random() * 1000000),
                     transcript: cleanQuery
@@ -226,12 +227,13 @@
             isSubmitting = false;
             resetBtn();
             if (event.error === 'not-allowed' || event.error === 'permission-denied') {
-                setStatus("🚫 Microphone access denied. Allow microphone permission in browser settings.", "status-error");
+                status.innerHTML = "<span style='color:#991B1B;'>🚫 Microphone access denied. Allow microphone permission in browser settings.</span>";
             } else if (event.error === 'no-speech') {
-                setStatus("No speech detected. Click mic to retry.", "status-muted");
+                status.innerHTML = "<span style='color:#737780;'>No speech detected. Click mic to retry.</span>";
             } else {
-                setStatus("Speech recognition error: " + event.error, "status-error");
+                status.innerHTML = "<span style='color:#991B1B;'>Speech error: " + event.error + "</span>";
             }
+            updateFrameHeight();
         };
 
         recognition.onend = function() {
@@ -250,13 +252,12 @@
                     recognition.lang = currentLocale;
                     recognition.start();
                 } catch(err) {
-                    setStatus("Could not start microphone: " + err.message, "status-error");
+                    status.innerHTML = "<span style='color:#991B1B;'>Could not start microphone: " + err.message + "</span>";
+                    updateFrameHeight();
                 }
             }
         };
 
-        // Notify Streamlit that component is ready to receive render messages
-        sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
         updateFrameHeight();
     })();
     </script>

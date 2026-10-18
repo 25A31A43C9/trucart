@@ -441,6 +441,9 @@ if "last_processed_voice_id" not in st.session_state:
 if "is_processing_query" not in st.session_state:
     st.session_state.is_processing_query = False
 
+if "has_new_response_to_scroll" not in st.session_state:
+    st.session_state.has_new_response_to_scroll = False
+
 # Auto-restore session from URL token parameter if user is not in session_state
 if st.session_state.authenticated_user is None:
     token_param = st.query_params.get("st")
@@ -491,6 +494,7 @@ def handle_query_submission(query_text: str):
     response = engine.process_query(st.session_state.chat_session, clean_text)
     st.session_state.last_search_results = response
     st.session_state.messages.append({"role": "assistant", "response": response})
+    st.session_state.has_new_response_to_scroll = True
 
 
 def reset_active_chat():
@@ -502,6 +506,7 @@ def reset_active_chat():
     st.session_state.last_search_results = None
     st.session_state.last_processed_voice_id = None
     st.session_state.is_processing_query = False
+    st.session_state.has_new_response_to_scroll = False
     st.rerun()
 
 
@@ -556,6 +561,7 @@ def logout_user():
     st.session_state.last_search_results = None
     st.session_state.last_processed_voice_id = None
     st.session_state.is_processing_query = False
+    st.session_state.has_new_response_to_scroll = False
     st.session_state.chat_session = engine.create_session()
     st.rerun()
 
@@ -1284,10 +1290,11 @@ else:
                 with st.container():
                     render_assistant_turn(msg["response"], turn_id=turn_idx)
 
-        # Bottom anchor ensuring stable scroll at the latest response turn (never jumps to top)
-        st.markdown(
-            """
-            <div id="latest-response-anchor" style="height: 1px; width: 100%;"></div>
+        # Bottom anchor ensuring stable scroll at the latest response turn (only on new responses)
+        scroll_script = ""
+        if st.session_state.get("has_new_response_to_scroll", False):
+            st.session_state.has_new_response_to_scroll = False
+            scroll_script = """
             <script>
             (function() {
                 try {
@@ -1298,6 +1305,11 @@ else:
                 } catch(e) {}
             })();
             </script>
+            """
+        st.markdown(
+            f"""
+            <div id="latest-response-anchor" style="height: 1px; width: 100%;"></div>
+            {scroll_script}
             """,
             unsafe_allow_html=True,
         )
