@@ -251,7 +251,7 @@ class TestFrontendIntegration(unittest.TestCase):
         self.assertEqual(app.auth_provider.get_user_data(u2.id, "saved_products"), ["VF-AUD-001"])
 
     def test_voice_input_widget_rendering(self):
-        """Verify voice input widget renders browser speech recognition with language locale."""
+        """Verify voice input widget renders browser speech recognition with language locale without page reloads."""
         with patch("streamlit.components.v1.html") as mock_html:
             # English
             app.render_voice_input_widget(lang="en", widget_id="test_en")
@@ -259,7 +259,9 @@ class TestFrontendIntegration(unittest.TestCase):
             html_en = str(mock_html.call_args[0][0])
             self.assertIn("en-IN", html_en)
             self.assertIn("webkitSpeechRecognition", html_en)
-            self.assertIn("triggerSearch_test_en", html_en)
+            self.assertIn("submitVoiceQuery_test_en", html_en)
+            self.assertIn("populateParentInput_test_en", html_en)
+            self.assertNotIn("location.href", html_en)  # Must never reload browser window
 
             # Hindi
             app.render_voice_input_widget(lang="hi", widget_id="test_hi")
@@ -325,6 +327,9 @@ class TestFrontendIntegration(unittest.TestCase):
         self.assertEqual(m_user["content"], "mobile phones")
         self.assertTrue(m_asst["response"].is_refusal)
         self.assertIn("mobile", m_asst["response"].summary.lower())
+        self.assertEqual(st.session_state.last_submitted_query, "mobile phones")
+        self.assertEqual(st.session_state.transcribed_query, "mobile phones")
+        self.assertIsNotNone(st.session_state.last_search_results)
 
         # 2. Reset and search verified inventory
         st.session_state.chat_session = self.engine.create_session()
@@ -334,6 +339,64 @@ class TestFrontendIntegration(unittest.TestCase):
         v_asst = st.session_state.messages[-1]
         self.assertEqual(v_user["content"], "Show me all laptops")
         self.assertGreater(len(v_asst["response"].recommended_products), 0)
+        self.assertEqual(st.session_state.last_submitted_query, "Show me all laptops")
+
+    def test_structured_budget_filter_laptops_under_30000(self):
+        """Verify 'Show me laptops under 30000.' and currency query correctly apply structured budget filter."""
+        # Test 1: Plain number budget
+        s1 = self.engine.create_session()
+        r1 = self.engine.process_query(s1, "Show me laptops under 30000.")
+        self.assertFalse(r1.is_refusal)
+        self.assertGreater(len(r1.recommended_products), 0)
+        # All recommended products must be laptops and <= 30000
+        for p in r1.recommended_products:
+            self.assertEqual(p.category, "Laptops")
+            self.assertLessEqual(p.price, 30000)
+        self.assertEqual(r1.recommended_products[0].sku, "VF-LAP-003")
+
+        # Test 2: Currency symbol budget
+        s2 = self.engine.create_session()
+        r2 = self.engine.process_query(s2, "Are there any laptops under ₹30,000?")
+        self.assertFalse(r2.is_refusal)
+        self.assertGreater(len(r2.recommended_products), 0)
+        for p in r2.recommended_products:
+            self.assertEqual(p.category, "Laptops")
+            self.assertLessEqual(p.price, 30000)
+        self.assertEqual(r2.recommended_products[0].sku, "VF-LAP-003")
+
+    def test_unrelated_widget_rerun_preserves_search_results(self):
+        """Verify language changes, bookmarking, or filter changes do not erase search results."""
+        st.session_state.chat_session = self.engine.create_session()
+        st.session_state.messages = []
+        app.handle_query_submission("Show me laptops under 30000.")
+
+        self.assertEqual(len(st.session_state.messages), 2)
+        initial_response = st.session_state.last_search_results
+        self.assertIsNotNone(initial_response)
+
+        # Simulate language switch to Hindi
+        st.session_state.selected_language = "hi"
+        self.assertEqual(len(st.session_state.messages), 2)
+        self.assertEqual(st.session_state.last_submitted_query, "Show me laptops under 30000.")
+        self.assertEqual(st.session_state.last_search_results, initial_response)
+
+        # Simulate bookmarking product
+        prod = initial_response.recommended_products[0]
+        with patch("streamlit.rerun"):
+            app.toggle_save_product(prod)
+            self.assertIn(prod.sku, st.session_state.saved_products)
+            # Messages and search results must remain completely intact
+            self.assertEqual(len(st.session_state.messages), 2)
+            self.assertEqual(st.session_state.messages[-1]["response"], initial_response)
+
+    def test_empty_transcription_handling(self):
+        """Verify empty or whitespace query is not submitted and does not corrupt session state."""
+        st.session_state.messages = []
+        app.handle_query_submission("")
+        self.assertEqual(len(st.session_state.messages), 0)
+
+        app.handle_query_submission("    ")
+        self.assertEqual(len(st.session_state.messages), 0)
 
 
 if __name__ == "__main__":

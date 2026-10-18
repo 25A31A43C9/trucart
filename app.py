@@ -425,6 +425,36 @@ if "active_tab" not in st.session_state:
 if "selected_language" not in st.session_state:
     st.session_state.selected_language = DEFAULT_LANGUAGE
 
+if "transcribed_query" not in st.session_state:
+    st.session_state.transcribed_query = ""
+
+if "last_submitted_query" not in st.session_state:
+    st.session_state.last_submitted_query = ""
+
+if "last_search_results" not in st.session_state:
+    st.session_state.last_search_results = None
+
+# Auto-restore session from URL token parameter if user is not in session_state
+if st.session_state.authenticated_user is None:
+    token_param = st.query_params.get("st")
+    if token_param:
+        tok = token_param[0] if isinstance(token_param, list) else str(token_param)
+        restored_u = auth_provider.get_user_by_token(tok)
+        if restored_u:
+            st.session_state.authenticated_user = restored_u
+            st.session_state.session_token = tok
+            # Restore user language preference
+            saved_lang = auth_provider.get_user_data(restored_u.id, "language")
+            if saved_lang in SUPPORTED_LANGUAGES:
+                st.session_state.selected_language = saved_lang
+            # Restore saved products
+            saved_skus = auth_provider.get_user_data(restored_u.id, "saved_products") or []
+            st.session_state.saved_products = {
+                sku: engine.catalog_repo.get_by_sku(sku)
+                for sku in saved_skus
+                if engine.catalog_repo.get_by_sku(sku) is not None
+            }
+
 
 def get_current_lang() -> str:
     """Retrieve the currently active language code."""
@@ -436,8 +466,11 @@ def handle_query_submission(query_text: str):
     clean_text = query_text.strip() if query_text else ""
     if not clean_text:
         return
+    st.session_state.last_submitted_query = clean_text
+    st.session_state.transcribed_query = clean_text
     st.session_state.messages.append({"role": "user", "content": clean_text})
     response = engine.process_query(st.session_state.chat_session, clean_text)
+    st.session_state.last_search_results = response
     st.session_state.messages.append({"role": "assistant", "response": response})
 
 
@@ -445,6 +478,9 @@ def reset_active_chat():
     """Starts a new chat session while keeping saved products intact."""
     st.session_state.chat_session = engine.create_session()
     st.session_state.messages = []
+    st.session_state.transcribed_query = ""
+    st.session_state.last_submitted_query = ""
+    st.session_state.last_search_results = None
     st.rerun()
 
 
@@ -485,11 +521,18 @@ def logout_user():
             auth_provider.logout(token)
         except Exception:
             pass
+    if "st" in st.query_params:
+        del st.query_params["st"]
+    if "vq" in st.query_params:
+        del st.query_params["vq"]
     st.session_state.authenticated_user = None
     st.session_state.session_token = None
     st.session_state.messages = []
     st.session_state.saved_products = {}
     st.session_state.compare_skus = []
+    st.session_state.transcribed_query = ""
+    st.session_state.last_submitted_query = ""
+    st.session_state.last_search_results = None
     st.session_state.chat_session = engine.create_session()
     st.rerun()
 
@@ -971,23 +1014,82 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
         var iconEl = document.getElementById("mic-icon-{widget_id}");
         var textEl = document.getElementById("mic-text-{widget_id}");
 
-        window.triggerSearch_{widget_id} = function(query) {{
-            if (!query || !query.trim()) return;
-            var cleanQ = query.trim();
+        window.populateParentInput_{widget_id} = function(cleanQ) {{
+            if (!cleanQ || !cleanQ.trim()) return;
+            var text = cleanQ.trim();
             try {{
-                var parentUrl = new URL(window.parent.location.href);
-                parentUrl.searchParams.set('vq', cleanQ);
-                window.parent.location.href = parentUrl.toString();
-            }} catch(err) {{
-                try {{
-                    var inputs = window.parent.document.querySelectorAll('input[type="text"]');
-                    if (inputs && inputs.length > 0) {{
-                        var target = inputs[inputs.length - 1];
-                        target.value = cleanQ;
-                        target.dispatchEvent(new Event('input', {{ bubbles: true }}));
-                        target.focus();
+                var doc = window.parent.document;
+                // Target hero text input or any active text input
+                var input = doc.querySelector('input[data-testid="stTextInputRootElement"] input') || 
+                            doc.querySelector('input[aria-label*="Describe"]') || 
+                            doc.querySelector('[data-testid="stTextInput"] input') ||
+                            doc.querySelector('input[type="text"]');
+                if (input) {{
+                    var nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+                    nativeSetter.call(input, text);
+                    input.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                    input.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                    input.focus();
+                }}
+                // Target conversation follow-up chat input textarea
+                var textarea = doc.querySelector('textarea[data-testid="stChatInputTextArea"]') ||
+                               doc.querySelector('[data-testid="stChatInput"] textarea');
+                if (textarea) {{
+                    var nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+                    nativeSetter.call(textarea, text);
+                    textarea.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                    textarea.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                    textarea.focus();
+                }}
+            }} catch(e) {{}}
+        }};
+
+        window.submitVoiceQuery_{widget_id} = function(encodedQuery) {{
+            var queryText = decodeURIComponent(encodedQuery || "");
+            if (!queryText || !queryText.trim()) return;
+            var cleanText = queryText.trim();
+            
+            // 1. Ensure parent input is filled
+            window.populateParentInput_{widget_id}(cleanText);
+
+            // 2. Submit the active form or chat input without page reload
+            try {{
+                var doc = window.parent.document;
+
+                // Priority A: In conversation mode with chat input
+                var chatBtn = doc.querySelector('button[data-testid="stChatInputSubmitButton"]') ||
+                              doc.querySelector('[data-testid="stChatInput"] button');
+                if (chatBtn && !chatBtn.disabled) {{
+                    chatBtn.click();
+                    return;
+                }}
+
+                // Priority B: In hero mode with st.form
+                var form = doc.querySelector('form[data-testid="stForm"]') || doc.querySelector('form');
+                if (form) {{
+                    var submitBtn = form.querySelector('button[type="submit"]') ||
+                                    form.querySelector('button[data-testid="baseButton-primaryFormSubmit"]') ||
+                                    form.querySelector('button[kind="primaryFormSubmit"]') ||
+                                    form.querySelector('button[kind="primary"]');
+                    if (submitBtn) {{
+                        submitBtn.click();
+                        return;
                     }}
-                }} catch(e) {{}}
+                }}
+
+                // Priority C: Trigger Enter key event on the active text input
+                var activeInput = doc.querySelector('input[type="text"]') || doc.querySelector('textarea');
+                if (activeInput) {{
+                    activeInput.dispatchEvent(new KeyboardEvent('keydown', {{
+                        key: 'Enter',
+                        code: 'Enter',
+                        keyCode: 13,
+                        which: 13,
+                        bubbles: true
+                    }}));
+                }}
+            }} catch(err) {{
+                console.error("TrueCart voice submit error:", err);
             }}
         }};
 
@@ -1020,16 +1122,15 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
             var transcript = event.results[0][0].transcript;
             if (transcript && transcript.trim()) {{
                 var cleanQ = transcript.trim();
+                // Immediately populate search input so customer sees their spoken query
+                window.populateParentInput_{widget_id}(cleanQ);
+
                 if (statusEl) {{
-                    var safeQ = cleanQ.replace(/"/g, '&quot;');
-                    statusEl.innerHTML = "<span style='color:#3F6212; font-weight:700;'>✅ Transcribed:</span> \\"" + safeQ + "\\" &nbsp;&bull;&nbsp; <button onclick=\\"triggerSearch_{widget_id}('" + encodeURIComponent(cleanQ) + "')\\" style='background:#121316; color:#FFFFFF; border:none; padding:2px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; cursor:pointer;'>Search Now ↵</button>";
+                    var safeQ = cleanQ.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                    statusEl.innerHTML = "<span style='color:#3F6212; font-weight:700;'>✅ Transcribed:</span> \\"" + safeQ + "\\" &nbsp;&bull;&nbsp; <button id='voice-search-btn-" + "{widget_id}" + "' onclick=\\"window.submitVoiceQuery_{widget_id}('" + encodeURIComponent(cleanQ) + "')\\" style='background:#121316; color:#FFFFFF; border:none; padding:4px 12px; border-radius:6px; font-size:0.8rem; font-weight:700; cursor:pointer;'>Search Now ↵</button>";
                 }}
-                // Auto-submit search query after brief visual confirmation
-                setTimeout(function() {{
-                    window.triggerSearch_{widget_id}(cleanQ);
-                }}, 400);
             }} else {{
-                if (statusEl) statusEl.innerHTML = "<span style='color:#737780;'>Empty speech input received.</span>";
+                if (statusEl) statusEl.innerHTML = "<span style='color:#737780;'>Empty speech input received. Click mic to retry.</span>";
             }}
         }};
 
@@ -1152,14 +1253,27 @@ def render_auth_view():
     tab_signin, tab_register = st.tabs([t("tab_signin", lang), t("tab_register", lang)])
 
     with tab_signin:
-        st.markdown(
-            f"""
-            <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:0.75rem 1rem; margin-bottom:1.25rem; font-size:0.86rem; color:#166534;">
-                {t("demo_account_hint", lang)}
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        c_hint, c_quick = st.columns([3, 1])
+        with c_hint:
+            st.markdown(
+                f"""
+                <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:0.65rem 0.95rem; margin-bottom:0.75rem; font-size:0.86rem; color:#166534;">
+                    {t("demo_account_hint", lang)}
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with c_quick:
+            if st.button("🚀 Demo Login", key="btn_quick_demo_signin", use_container_width=True):
+                auth_res = auth_provider.login(email="demo@vitalforge.in", password="DemoPassword123")
+                if auth_res.success:
+                    st.session_state.authenticated_user = auth_res.user
+                    st.session_state.session_token = auth_res.session_token
+                    st.query_params["st"] = auth_res.session_token
+                    st.session_state.messages = []
+                    st.session_state.compare_skus = []
+                    st.session_state.chat_session = engine.create_session()
+                    st.rerun()
 
         with st.form("login_form", clear_on_submit=False):
             login_email = st.text_input(t("email_label", lang), placeholder=t("email_placeholder", lang), key="login_email_input")
@@ -1174,6 +1288,7 @@ def render_auth_view():
                     if auth_res.success:
                         st.session_state.authenticated_user = auth_res.user
                         st.session_state.session_token = auth_res.session_token
+                        st.query_params["st"] = auth_res.session_token
                         st.session_state.messages = []
                         st.session_state.compare_skus = []
                         st.session_state.chat_session = engine.create_session()
@@ -1224,6 +1339,7 @@ def render_auth_view():
                     if reg_res.success:
                         st.session_state.authenticated_user = reg_res.user
                         st.session_state.session_token = reg_res.session_token
+                        st.query_params["st"] = reg_res.session_token
                         st.session_state.messages = []
                         st.session_state.compare_skus = []
                         st.session_state.saved_products = {}
@@ -1332,7 +1448,7 @@ else:
         render_voice_input_widget(lang=lang, widget_id="hero_search")
 
         # Primary Chat Input Form (Submits on Enter key & Send button without duplicate triggers)
-        with st.form(key="hero_chat_form", clear_on_submit=True):
+        with st.form(key="hero_chat_form", clear_on_submit=False):
             f_col1, f_col2 = st.columns([6, 1])
             with f_col1:
                 home_query = st.text_input(
@@ -1340,6 +1456,7 @@ else:
                     placeholder=t("hero_search_placeholder", lang),
                     label_visibility="collapsed",
                     key="home_query_input",
+                    value=st.session_state.get("transcribed_query", ""),
                 )
             with f_col2:
                 submit_btn = st.form_submit_button(t("hero_search_button", lang), type="primary", use_container_width=True)
