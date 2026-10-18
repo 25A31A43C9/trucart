@@ -175,5 +175,38 @@ class TestVoiceSearchAndChatPositionAcceptance(unittest.TestCase):
         self.assertTrue("no products in our catalog match" in asst_turn.summary.lower() or "do not carry" in asst_turn.summary.lower())
 
 
+    def test_concurrent_microphone_and_form_submission_duplicate_prevention(self):
+        """
+        Verify that when microphone submission and form submit button fire for the same query,
+        exactly one submission occurs and duplicate turns are prevented.
+        """
+        st.session_state.messages = []
+        st.session_state.last_processed_voice_id = None
+        st.session_state.voice_submitted_this_cycle = False
+
+        query = "show me red shoes"
+        voice_event = {"id": "rec_concurrent_01", "transcript": query}
+
+        # 1. Voice input widget processes and triggers query submission
+        with patch("app.voice_input_widget", return_value=voice_event), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+
+        self.assertEqual(len(st.session_state.messages), 2)
+        self.assertTrue(st.session_state.voice_submitted_this_cycle)
+
+        # 2. Form submission fires for the exact same query in the same run/cycle
+        # Must be intercepted by voice_submitted_this_cycle and duplicate guard
+        if not st.session_state.get("voice_submitted_this_cycle"):
+            app.handle_query_submission(query)
+
+        # Even if handle_query_submission was directly called again with the same query:
+        app.handle_query_submission(query)
+
+        # Strictly 2 messages (1 user, 1 assistant), NO duplicate turn created!
+        self.assertEqual(len(st.session_state.messages), 2)
+        self.assertEqual(st.session_state.messages[0]["content"], query)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -252,18 +252,15 @@ class TestFrontendIntegration(unittest.TestCase):
 
     def test_voice_input_widget_rendering(self):
         """Verify voice input custom component renders with native Streamlit protocol, locale mapping, and no page reloads."""
-        import os
-        index_path = os.path.join(os.path.dirname(__file__), "..", "vitalforge", "components", "voice_input", "index.html")
-        self.assertTrue(os.path.exists(index_path))
-        with open(index_path, "r", encoding="utf-8") as f:
-            html_content = f.read()
+        import vitalforge.components.voice as voice_mod
+        js_content = voice_mod.JS_CONTENT
+        html_content = voice_mod.HTML_CONTENT
 
-        # Check native speech recognition and Streamlit communication protocol
-        self.assertIn("webkitSpeechRecognition", html_content)
-        self.assertIn("streamlit:setComponentValue", html_content)
-        self.assertIn("streamlit:componentReady", html_content)
-        self.assertNotIn("location.href", html_content)  # Zero page reloads
-        self.assertNotIn("Object.getOwnPropertyDescriptor", html_content)  # Zero arbitrary DOM manipulation
+        # Check native speech recognition and Streamlit CCv2 communication protocol
+        self.assertIn("SpeechRecognition", js_content)
+        self.assertIn("setTriggerValue", js_content)
+        self.assertNotIn("location.href", js_content)  # Zero page reloads
+        self.assertNotIn("Object.getOwnPropertyDescriptor", js_content)  # Zero arbitrary DOM manipulation
 
         # Verify python widget calling with proper locale parameters
         with patch("app.voice_input_widget") as mock_widget:

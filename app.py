@@ -473,6 +473,18 @@ def handle_query_submission(query_text: str):
     clean_text = query_text.strip() if query_text else ""
     if not clean_text:
         return
+
+    # Guard against duplicate concurrent execution (e.g. microphone callback and form submission firing for same query)
+    if st.session_state.messages and len(st.session_state.messages) >= 2:
+        last_user_msg = st.session_state.messages[-2]
+        if (
+            last_user_msg.get("role") == "user"
+            and last_user_msg.get("content") == clean_text
+            and st.session_state.get("last_submitted_query") == clean_text
+            and (st.session_state.get("voice_submitted_this_cycle") or st.session_state.get("is_processing_query"))
+        ):
+            return
+
     st.session_state.last_submitted_query = clean_text
     st.session_state.transcribed_query = clean_text
     st.session_state.messages.append({"role": "user", "content": clean_text})
@@ -1023,6 +1035,7 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
         if rec_id and rec_id != st.session_state.get("last_processed_voice_id"):
             st.session_state.last_processed_voice_id = rec_id
             if transcript:
+                st.session_state.voice_submitted_this_cycle = True
                 st.session_state.is_processing_query = True
                 try:
                     handle_query_submission(transcript)
@@ -1334,8 +1347,10 @@ else:
                 submit_btn = st.form_submit_button(t("hero_search_button", lang), type="primary", use_container_width=True)
 
         if submit_btn and home_query and home_query.strip():
-            handle_query_submission(home_query.strip())
-            st.rerun()
+            if not st.session_state.get("voice_submitted_this_cycle"):
+                handle_query_submission(home_query.strip())
+                st.rerun()
+        st.session_state.voice_submitted_this_cycle = False
 
         # Quick Filter Pills Ribbon (Instant structured query triggers)
         st.markdown(
