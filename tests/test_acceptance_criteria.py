@@ -1,0 +1,179 @@
+"""
+Automated Acceptance Tests for TrueCart Voice Search, Conversation Position, and Parity.
+Verifies all 8 specific acceptance tests:
+1. Say "Is there any red shoes?" -> query submits automatically without another click.
+2. Result appears in current conversation, not at the beginning of the chat.
+3. Say a second query -> first query and response remain visible.
+4. One recording produces exactly one submission (duplicate suppression).
+5. A typed query still works.
+6. Changing the selected language continues to work.
+7. An empty recording does not submit.
+8. Missing products produce verified-catalogue response without inventing products.
+"""
+
+import unittest
+from unittest.mock import patch, MagicMock
+import streamlit as st
+import app
+
+
+class TestVoiceSearchAndChatPositionAcceptance(unittest.TestCase):
+    def setUp(self):
+        self.engine = app.get_engine()
+        st.session_state.chat_session = self.engine.create_session()
+        st.session_state.messages = []
+        st.session_state.last_processed_voice_id = None
+        st.session_state.selected_language = "en"
+        st.session_state.saved_products = {}
+        st.session_state.compare_skus = []
+
+    def test_acceptance_criteria_1_and_2_and_4(self):
+        """
+        1. Say 'Is there any red shoes?' The query submits automatically without another click.
+        2. The result appears in the current conversation, not at the beginning of the chat.
+        4. One recording produces exactly one submission.
+        """
+        initial_msg_count = len(st.session_state.messages)
+        self.assertEqual(initial_msg_count, 0)
+
+        # Voice recording finishes with final transcript
+        # Custom component emits payload directly to Python via Streamlit protocol
+        voice_event = {"id": "voice_rec_1001", "transcript": "Is there any red shoes?"}
+        
+        with patch("app.voice_input_widget", return_value=voice_event), \
+             patch("streamlit.rerun") as mock_rerun:
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+            # Automatically triggers rerun with submitted query
+            mock_rerun.assert_called_once()
+
+        # 1. Query submitted automatically without user clicking Search Now
+        self.assertEqual(len(st.session_state.messages), 2)
+        user_turn = st.session_state.messages[0]
+        asst_turn = st.session_state.messages[1]
+
+        self.assertEqual(user_turn["role"], "user")
+        self.assertEqual(user_turn["content"], "Is there any red shoes?")
+        self.assertEqual(asst_turn["role"], "assistant")
+        self.assertFalse(asst_turn["response"].is_refusal)
+        self.assertGreater(len(asst_turn["response"].recommended_products), 0)
+
+        # 4. One recording produces exactly one submission (subsequent rerun does not re-submit)
+        with patch("app.voice_input_widget", return_value=voice_event), \
+             patch("streamlit.rerun") as mock_rerun_second:
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+            mock_rerun_second.assert_not_called()
+            # Message count is strictly unchanged (still 2)
+            self.assertEqual(len(st.session_state.messages), 2)
+
+    def test_acceptance_criteria_3_second_voice_query_preserves_history(self):
+        """
+        3. Say a second query. The first query and response remain visible.
+        """
+        # Turn 1: Red shoes
+        voice_event_1 = {"id": "voice_rec_2001", "transcript": "Is there any red shoes?"}
+        with patch("app.voice_input_widget", return_value=voice_event_1), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+
+        self.assertEqual(len(st.session_state.messages), 2)
+
+        # Turn 2: Second query "Which one is lighter?"
+        voice_event_2 = {"id": "voice_rec_2002", "transcript": "Which one is lighter?"}
+        with patch("app.voice_input_widget", return_value=voice_event_2), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="conv_followup")
+
+        # 4 turns total. First query and response are preserved at index 0 & 1!
+        self.assertEqual(len(st.session_state.messages), 4)
+        self.assertEqual(st.session_state.messages[0]["content"], "Is there any red shoes?")
+        self.assertEqual(st.session_state.messages[1]["role"], "assistant")
+        self.assertEqual(st.session_state.messages[2]["content"], "Which one is lighter?")
+        self.assertEqual(st.session_state.messages[3]["role"], "assistant")
+
+    def test_acceptance_criteria_5_typed_query_parity(self):
+        """
+        5. A typed query still works and shares the identical conversation state.
+        """
+        # First query via voice
+        voice_event = {"id": "voice_rec_3001", "transcript": "Is there any red shoes?"}
+        with patch("app.voice_input_widget", return_value=voice_event), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+
+        self.assertEqual(len(st.session_state.messages), 2)
+
+        # Second query via typed chat input
+        app.handle_query_submission("What is the return policy for footwear?")
+        self.assertEqual(len(st.session_state.messages), 4)
+        self.assertEqual(st.session_state.messages[2]["content"], "What is the return policy for footwear?")
+        self.assertEqual(st.session_state.messages[3]["role"], "assistant")
+        self.assertTrue(any("return" in c.text.lower() for c in st.session_state.messages[3]["response"].claims))
+
+    def test_acceptance_criteria_6_language_switching_preserves_state(self):
+        """
+        6. Changing the selected language continues to work and does not reset conversation.
+        """
+        from vitalforge.auth.models import User
+        user = User(id="u-lang-test", email="lang@trucart.in", name="Lang Customer")
+        st.session_state.authenticated_user = user
+
+        # Perform a query
+        app.handle_query_submission("Is there any red shoes?")
+        self.assertEqual(len(st.session_state.messages), 2)
+        self.assertEqual(st.session_state.selected_language, "en")
+
+        # Switch language to Hindi
+        with patch("streamlit.columns", return_value=[MagicMock(), MagicMock(), MagicMock()]), \
+             patch("streamlit.selectbox", return_value="हिन्दी (Hindi)"), \
+             patch("streamlit.markdown"), \
+             patch("streamlit.rerun"), \
+             patch.object(app.auth_provider, "set_user_data"):
+            app.render_top_navigation()
+
+        self.assertEqual(st.session_state.selected_language, "hi")
+        # Conversation state is preserved
+        self.assertEqual(len(st.session_state.messages), 2)
+        self.assertEqual(st.session_state.messages[0]["content"], "Is there any red shoes?")
+
+    def test_acceptance_criteria_7_empty_recording_does_not_submit(self):
+        """
+        7. An empty recording does not submit.
+        """
+        st.session_state.messages = []
+
+        # Empty string
+        voice_empty = {"id": "voice_rec_empty", "transcript": ""}
+        with patch("app.voice_input_widget", return_value=voice_empty), \
+             patch("streamlit.rerun") as mock_rerun:
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+            mock_rerun.assert_not_called()
+            self.assertEqual(len(st.session_state.messages), 0)
+
+        # Whitespace only
+        voice_whitespace = {"id": "voice_rec_ws", "transcript": "    "}
+        with patch("app.voice_input_widget", return_value=voice_whitespace), \
+             patch("streamlit.rerun") as mock_rerun2:
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+            mock_rerun2.assert_not_called()
+            self.assertEqual(len(st.session_state.messages), 0)
+
+    def test_acceptance_criteria_8_missing_products_produce_verified_catalogue_response(self):
+        """
+        8. Missing products still produce the existing verified-catalogue response instead of invented products.
+        """
+        st.session_state.messages = []
+        voice_event = {"id": "voice_rec_missing", "transcript": "Do you sell diamond rings?"}
+        with patch("app.voice_input_widget", return_value=voice_event), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+
+        self.assertEqual(len(st.session_state.messages), 2)
+        asst_turn = st.session_state.messages[1]["response"]
+        # Grounded refusal: 0 recommended products, refusal flag set, no hallucinated inventory
+        self.assertTrue(asst_turn.is_refusal)
+        self.assertEqual(len(asst_turn.recommended_products), 0)
+        self.assertTrue("no products in our catalog match" in asst_turn.summary.lower() or "do not carry" in asst_turn.summary.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()

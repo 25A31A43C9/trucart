@@ -28,6 +28,7 @@ from vitalforge.auth import (
     validate_name,
     seed_demo_user_if_needed,
 )
+from vitalforge.components.voice import voice_input_widget
 
 # Page Configuration
 st.set_page_config(
@@ -434,6 +435,12 @@ if "last_submitted_query" not in st.session_state:
 if "last_search_results" not in st.session_state:
     st.session_state.last_search_results = None
 
+if "last_processed_voice_id" not in st.session_state:
+    st.session_state.last_processed_voice_id = None
+
+if "is_processing_query" not in st.session_state:
+    st.session_state.is_processing_query = False
+
 # Auto-restore session from URL token parameter if user is not in session_state
 if st.session_state.authenticated_user is None:
     token_param = st.query_params.get("st")
@@ -481,6 +488,8 @@ def reset_active_chat():
     st.session_state.transcribed_query = ""
     st.session_state.last_submitted_query = ""
     st.session_state.last_search_results = None
+    st.session_state.last_processed_voice_id = None
+    st.session_state.is_processing_query = False
     st.rerun()
 
 
@@ -533,6 +542,8 @@ def logout_user():
     st.session_state.transcribed_query = ""
     st.session_state.last_submitted_query = ""
     st.session_state.last_search_results = None
+    st.session_state.last_processed_voice_id = None
+    st.session_state.is_processing_query = False
     st.session_state.chat_session = engine.create_session()
     st.rerun()
 
@@ -986,195 +997,38 @@ def render_voice_response_controls(text_to_speak: str, turn_id: Any = 0, lang: s
 
 def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
     """
-    Renders browser-supported Web Speech Recognition microphone component.
-    Fills transcript into search pipeline, shows clear UI states, and auto-submits.
-    Gracefully notifies on permission denial, recognition error, or unsupported browser.
+    Renders browser-supported Web Speech Recognition component using Streamlit's
+    supported custom component communication mechanism.
+    Automatically submits final transcript to search pipeline, guards against
+    duplicate submissions across reruns, ignores empty transcripts, and maintains
+    conversation state and scroll position.
     """
     voice_locale = "en-IN" if lang == "en" else ("hi-IN" if lang == "hi" else "te-IN")
     listen_tooltip = t("voice_input_tooltip", lang)
+    is_proc = st.session_state.get("is_processing_query", False)
 
-    voice_html = f"""
-    <div style="font-family:'Plus Jakarta Sans',sans-serif; margin: 0.25rem 0;">
-        <div style="display:flex; align-items:center; gap:0.5rem; justify-content:center;">
-            <button id="mic-btn-{widget_id}" onclick="toggleRecognition_{widget_id}()" title="{listen_tooltip}" style="background:#FFFFFF; border:1.5px solid #84CC16; color:#121316; border-radius:9999px; padding:0.35rem 0.95rem; font-size:0.83rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:0.45rem; box-shadow:0 1px 4px rgba(132,204,22,0.2); transition:all 0.15s ease;">
-                <span id="mic-icon-{widget_id}">🎤</span>
-                <span id="mic-text-{widget_id}">{listen_tooltip}</span>
-            </button>
-        </div>
-        <div id="mic-status-{widget_id}" style="text-align:center; font-size:0.8rem; color:#4B4E54; margin-top:0.4rem; min-height:1.4rem;"></div>
-    </div>
+    voice_payload = voice_input_widget(
+        lang=lang,
+        voice_locale=voice_locale,
+        tooltip=listen_tooltip,
+        is_processing=is_proc,
+        key=f"trucart_voice_{widget_id}",
+    )
 
-    <script>
-    (function() {{
-        var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        var recognition = null;
-        var isListening = false;
-        var statusEl = document.getElementById("mic-status-{widget_id}");
-        var btnEl = document.getElementById("mic-btn-{widget_id}");
-        var iconEl = document.getElementById("mic-icon-{widget_id}");
-        var textEl = document.getElementById("mic-text-{widget_id}");
+    if voice_payload and isinstance(voice_payload, dict):
+        rec_id = voice_payload.get("id")
+        transcript = voice_payload.get("transcript", "").strip()
 
-        window.populateParentInput_{widget_id} = function(cleanQ) {{
-            if (!cleanQ || !cleanQ.trim()) return;
-            var text = cleanQ.trim();
-            try {{
-                var doc = window.parent.document;
-                // Target hero text input or any active text input
-                var input = doc.querySelector('input[data-testid="stTextInputRootElement"] input') || 
-                            doc.querySelector('input[aria-label*="Describe"]') || 
-                            doc.querySelector('[data-testid="stTextInput"] input') ||
-                            doc.querySelector('input[type="text"]');
-                if (input) {{
-                    var nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-                    nativeSetter.call(input, text);
-                    input.dispatchEvent(new Event('input', {{ bubbles: true }}));
-                    input.dispatchEvent(new Event('change', {{ bubbles: true }}));
-                    input.focus();
-                }}
-                // Target conversation follow-up chat input textarea
-                var textarea = doc.querySelector('textarea[data-testid="stChatInputTextArea"]') ||
-                               doc.querySelector('[data-testid="stChatInput"] textarea');
-                if (textarea) {{
-                    var nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
-                    nativeSetter.call(textarea, text);
-                    textarea.dispatchEvent(new Event('input', {{ bubbles: true }}));
-                    textarea.dispatchEvent(new Event('change', {{ bubbles: true }}));
-                    textarea.focus();
-                }}
-            }} catch(e) {{}}
-        }};
-
-        window.submitVoiceQuery_{widget_id} = function(encodedQuery) {{
-            var queryText = decodeURIComponent(encodedQuery || "");
-            if (!queryText || !queryText.trim()) return;
-            var cleanText = queryText.trim();
-            
-            // 1. Ensure parent input is filled
-            window.populateParentInput_{widget_id}(cleanText);
-
-            // 2. Submit the active form or chat input without page reload
-            try {{
-                var doc = window.parent.document;
-
-                // Priority A: In conversation mode with chat input
-                var chatBtn = doc.querySelector('button[data-testid="stChatInputSubmitButton"]') ||
-                              doc.querySelector('[data-testid="stChatInput"] button');
-                if (chatBtn && !chatBtn.disabled) {{
-                    chatBtn.click();
-                    return;
-                }}
-
-                // Priority B: In hero mode with st.form
-                var form = doc.querySelector('form[data-testid="stForm"]') || doc.querySelector('form');
-                if (form) {{
-                    var submitBtn = form.querySelector('button[type="submit"]') ||
-                                    form.querySelector('button[data-testid="baseButton-primaryFormSubmit"]') ||
-                                    form.querySelector('button[kind="primaryFormSubmit"]') ||
-                                    form.querySelector('button[kind="primary"]');
-                    if (submitBtn) {{
-                        submitBtn.click();
-                        return;
-                    }}
-                }}
-
-                // Priority C: Trigger Enter key event on the active text input
-                var activeInput = doc.querySelector('input[type="text"]') || doc.querySelector('textarea');
-                if (activeInput) {{
-                    activeInput.dispatchEvent(new KeyboardEvent('keydown', {{
-                        key: 'Enter',
-                        code: 'Enter',
-                        keyCode: 13,
-                        which: 13,
-                        bubbles: true
-                    }}));
-                }}
-            }} catch(err) {{
-                console.error("TrueCart voice submit error:", err);
-            }}
-        }};
-
-        if (!SpeechRec) {{
-            if (btnEl) {{
-                btnEl.onclick = function() {{
-                    if (statusEl) statusEl.innerHTML = "<span style='color:#991B1B;'>⚠️ Browser speech recognition not supported. Please use the search bar.</span>";
-                }};
-            }}
-            return;
-        }}
-
-        recognition = new SpeechRec();
-        recognition.continuous = false;
-        recognition.interimResults = false;
-        recognition.lang = "{voice_locale}";
-
-        recognition.onstart = function() {{
-            isListening = true;
-            if (statusEl) statusEl.innerHTML = "<span style='color:#3F6212; font-weight:600;'>🟢 Listening in {voice_locale}... Speak your shopping query now.</span>";
-            if (btnEl) {{
-                btnEl.style.background = "#F7FEE7";
-                btnEl.style.borderColor = "#65A30D";
-            }}
-            if (iconEl) iconEl.innerText = "🔴";
-            if (textEl) textEl.innerText = "Listening...";
-        }};
-
-        recognition.onresult = function(event) {{
-            var transcript = event.results[0][0].transcript;
-            if (transcript && transcript.trim()) {{
-                var cleanQ = transcript.trim();
-                // Immediately populate search input so customer sees their spoken query
-                window.populateParentInput_{widget_id}(cleanQ);
-
-                if (statusEl) {{
-                    var safeQ = cleanQ.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-                    statusEl.innerHTML = "<span style='color:#3F6212; font-weight:700;'>✅ Transcribed:</span> \\"" + safeQ + "\\" &nbsp;&bull;&nbsp; <button id='voice-search-btn-" + "{widget_id}" + "' onclick=\\"window.submitVoiceQuery_{widget_id}('" + encodeURIComponent(cleanQ) + "')\\" style='background:#121316; color:#FFFFFF; border:none; padding:4px 12px; border-radius:6px; font-size:0.8rem; font-weight:700; cursor:pointer;'>Search Now ↵</button>";
-                }}
-            }} else {{
-                if (statusEl) statusEl.innerHTML = "<span style='color:#737780;'>Empty speech input received. Click mic to retry.</span>";
-            }}
-        }};
-
-        recognition.onerror = function(event) {{
-            isListening = false;
-            resetBtn();
-            if (event.error === 'not-allowed' || event.error === 'permission-denied') {{
-                if (statusEl) statusEl.innerHTML = "<span style='color:#991B1B;'>🚫 Microphone access denied. Allow microphone permission in browser settings.</span>";
-            }} else if (event.error === 'no-speech') {{
-                if (statusEl) statusEl.innerHTML = "<span style='color:#737780;'>No speech detected. Click mic to retry.</span>";
-            }} else {{
-                if (statusEl) statusEl.innerHTML = "<span style='color:#991B1B;'>Speech error: " + event.error + "</span>";
-            }}
-        }};
-
-        recognition.onend = function() {{
-            isListening = false;
-            resetBtn();
-        }};
-
-        function resetBtn() {{
-            if (btnEl) {{
-                btnEl.style.background = "#FFFFFF";
-                btnEl.style.borderColor = "#84CC16";
-            }}
-            if (iconEl) iconEl.innerText = "🎤";
-            if (textEl) textEl.innerText = "{listen_tooltip}";
-        }}
-
-        window.toggleRecognition_{widget_id} = function() {{
-            if (isListening) {{
-                recognition.stop();
-            }} else {{
-                try {{
-                    recognition.start();
-                }} catch(err) {{
-                    if (statusEl) statusEl.innerHTML = "<span style='color:#991B1B;'>Microphone error: " + err.message + "</span>";
-                }}
-            }}
-        }};
-    }})();
-    </script>
-    """
-    components.html(voice_html, height=72)
+        # Submit only once per completed recording. Prevent duplicate submissions caused by Streamlit reruns.
+        if rec_id and rec_id != st.session_state.get("last_processed_voice_id"):
+            st.session_state.last_processed_voice_id = rec_id
+            if transcript:
+                st.session_state.is_processing_query = True
+                try:
+                    handle_query_submission(transcript)
+                finally:
+                    st.session_state.is_processing_query = False
+                st.rerun()
 
 
 def render_top_navigation():
@@ -1416,6 +1270,24 @@ else:
             else:
                 with st.container():
                     render_assistant_turn(msg["response"], turn_id=turn_idx)
+
+        # Bottom anchor ensuring stable scroll at the latest response turn (never jumps to top)
+        st.markdown(
+            """
+            <div id="latest-response-anchor" style="height: 1px; width: 100%;"></div>
+            <script>
+            (function() {
+                try {
+                    var el = window.parent.document.getElementById("latest-response-anchor");
+                    if (el && typeof el.scrollIntoView === 'function') {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                } catch(e) {}
+            })();
+            </script>
+            """,
+            unsafe_allow_html=True,
+        )
 
         st.markdown("<br>", unsafe_allow_html=True)
 

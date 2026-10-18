@@ -251,27 +251,51 @@ class TestFrontendIntegration(unittest.TestCase):
         self.assertEqual(app.auth_provider.get_user_data(u2.id, "saved_products"), ["VF-AUD-001"])
 
     def test_voice_input_widget_rendering(self):
-        """Verify voice input widget renders browser speech recognition with language locale without page reloads."""
-        with patch("streamlit.components.v1.html") as mock_html:
+        """Verify voice input custom component renders with native Streamlit protocol, locale mapping, and no page reloads."""
+        import os
+        index_path = os.path.join(os.path.dirname(__file__), "..", "vitalforge", "components", "voice_input", "index.html")
+        self.assertTrue(os.path.exists(index_path))
+        with open(index_path, "r", encoding="utf-8") as f:
+            html_content = f.read()
+
+        # Check native speech recognition and Streamlit communication protocol
+        self.assertIn("webkitSpeechRecognition", html_content)
+        self.assertIn("streamlit:setComponentValue", html_content)
+        self.assertIn("streamlit:componentReady", html_content)
+        self.assertNotIn("location.href", html_content)  # Zero page reloads
+        self.assertNotIn("Object.getOwnPropertyDescriptor", html_content)  # Zero arbitrary DOM manipulation
+
+        # Verify python widget calling with proper locale parameters
+        with patch("app.voice_input_widget") as mock_widget:
             # English
             app.render_voice_input_widget(lang="en", widget_id="test_en")
-            mock_html.assert_called()
-            html_en = str(mock_html.call_args[0][0])
-            self.assertIn("en-IN", html_en)
-            self.assertIn("webkitSpeechRecognition", html_en)
-            self.assertIn("submitVoiceQuery_test_en", html_en)
-            self.assertIn("populateParentInput_test_en", html_en)
-            self.assertNotIn("location.href", html_en)  # Must never reload browser window
+            mock_widget.assert_called_with(
+                lang="en",
+                voice_locale="en-IN",
+                tooltip=app.t("voice_input_tooltip", "en"),
+                is_processing=False,
+                key="trucart_voice_test_en",
+            )
 
             # Hindi
             app.render_voice_input_widget(lang="hi", widget_id="test_hi")
-            html_hi = str(mock_html.call_args[0][0])
-            self.assertIn("hi-IN", html_hi)
+            mock_widget.assert_called_with(
+                lang="hi",
+                voice_locale="hi-IN",
+                tooltip=app.t("voice_input_tooltip", "hi"),
+                is_processing=False,
+                key="trucart_voice_test_hi",
+            )
 
             # Telugu
             app.render_voice_input_widget(lang="te", widget_id="test_te")
-            html_te = str(mock_html.call_args[0][0])
-            self.assertIn("te-IN", html_te)
+            mock_widget.assert_called_with(
+                lang="te",
+                voice_locale="te-IN",
+                tooltip=app.t("voice_input_tooltip", "te"),
+                is_processing=False,
+                key="trucart_voice_test_te",
+            )
 
     def test_voice_response_controls_rendering(self):
         """Verify browser text-to-speech controls render play/stop buttons and voice selector."""
@@ -389,14 +413,55 @@ class TestFrontendIntegration(unittest.TestCase):
             self.assertEqual(len(st.session_state.messages), 2)
             self.assertEqual(st.session_state.messages[-1]["response"], initial_response)
 
-    def test_empty_transcription_handling(self):
-        """Verify empty or whitespace query is not submitted and does not corrupt session state."""
+    def test_automatic_voice_submission_and_conversation_continuity(self):
+        """Verify automatic voice submission appends query to conversation and preserves context across multiple turns."""
+        st.session_state.chat_session = self.engine.create_session()
         st.session_state.messages = []
-        app.handle_query_submission("")
-        self.assertEqual(len(st.session_state.messages), 0)
+        st.session_state.last_processed_voice_id = None
 
-        app.handle_query_submission("    ")
-        self.assertEqual(len(st.session_state.messages), 0)
+        # Turn 1: Say "Is there any red shoes?"
+        # Submits automatically without user clicking Search Now or pressing Enter
+        with patch("app.voice_input_widget", return_value={"id": "rec_001", "transcript": "Is there any red shoes?"}), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+
+        # Acceptance Test 1 & 2: Query submits automatically and appears in current conversation
+        self.assertEqual(len(st.session_state.messages), 2)
+        self.assertEqual(st.session_state.messages[0]["role"], "user")
+        self.assertEqual(st.session_state.messages[0]["content"], "Is there any red shoes?")
+        self.assertEqual(st.session_state.messages[1]["role"], "assistant")
+        self.assertFalse(st.session_state.messages[1]["response"].is_refusal)
+        self.assertEqual(st.session_state.last_processed_voice_id, "rec_001")
+
+        # Acceptance Test 4: One recording produces exactly one submission (duplicate rerun suppression)
+        with patch("app.voice_input_widget", return_value={"id": "rec_001", "transcript": "Is there any red shoes?"}), \
+             patch("streamlit.rerun") as mock_rerun:
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+            # Must NOT call rerun or append duplicate messages
+            mock_rerun.assert_not_called()
+            self.assertEqual(len(st.session_state.messages), 2)
+
+        # Acceptance Test 3: Say a second query. First query and response remain visible!
+        with patch("app.voice_input_widget", return_value={"id": "rec_002", "transcript": "Which one is lighter?"}), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="conv_followup")
+
+        # 4 messages now in history: Turn 1 (user + asst) and Turn 2 (user + asst)
+        self.assertEqual(len(st.session_state.messages), 4)
+        self.assertEqual(st.session_state.messages[0]["content"], "Is there any red shoes?")
+        self.assertEqual(st.session_state.messages[2]["content"], "Which one is lighter?")
+
+        # Acceptance Test 5: A typed query still works seamlessly in the same conversation
+        app.handle_query_submission("Show warranty details")
+        self.assertEqual(len(st.session_state.messages), 6)
+        self.assertEqual(st.session_state.messages[4]["content"], "Show warranty details")
+
+        # Acceptance Test 7: An empty recording does not submit
+        with patch("app.voice_input_widget", return_value={"id": "rec_empty", "transcript": "   "}), \
+             patch("streamlit.rerun") as mock_rerun:
+            app.render_voice_input_widget(lang="en", widget_id="conv_followup")
+            mock_rerun.assert_not_called()
+            self.assertEqual(len(st.session_state.messages), 6)
 
 
 if __name__ == "__main__":
