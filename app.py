@@ -490,6 +490,7 @@ def handle_query_submission(query_text: str):
 
     st.session_state.last_submitted_query = clean_text
     st.session_state.transcribed_query = clean_text
+    st.session_state["home_query_input"] = clean_text
     st.session_state.messages.append({"role": "user", "content": clean_text})
     response = engine.process_query(st.session_state.chat_session, clean_text)
     st.session_state.last_search_results = response
@@ -502,6 +503,7 @@ def reset_active_chat():
     st.session_state.chat_session = engine.create_session()
     st.session_state.messages = []
     st.session_state.transcribed_query = ""
+    st.session_state["home_query_input"] = ""
     st.session_state.last_submitted_query = ""
     st.session_state.last_search_results = None
     st.session_state.last_processed_voice_id = None
@@ -557,6 +559,7 @@ def logout_user():
     st.session_state.saved_products = {}
     st.session_state.compare_skus = []
     st.session_state.transcribed_query = ""
+    st.session_state["home_query_input"] = ""
     st.session_state.last_submitted_query = ""
     st.session_state.last_search_results = None
     st.session_state.last_processed_voice_id = None
@@ -1041,6 +1044,8 @@ def render_voice_input_widget(lang: str = "en", widget_id: str = "hero"):
         if rec_id and rec_id != st.session_state.get("last_processed_voice_id"):
             st.session_state.last_processed_voice_id = rec_id
             if transcript:
+                st.session_state.transcribed_query = transcript
+                st.session_state["home_query_input"] = transcript
                 st.session_state.voice_submitted_this_cycle = True
                 st.session_state.is_processing_query = True
                 try:
@@ -1341,27 +1346,37 @@ else:
             unsafe_allow_html=True,
         )
 
-        # Browser Voice Input Control (Speak query naturally, fills input)
-        render_voice_input_widget(lang=lang, widget_id="hero_search")
+        # Product Search Toolbar: Search input, voice search button, and submit button aligned side by side
+        search_col1, search_col2, search_col3 = st.columns([6, 2.3, 1.2])
+        with search_col1:
+            home_query = st.text_input(
+                t("hero_search_placeholder", lang),
+                placeholder=t("hero_search_placeholder", lang),
+                label_visibility="collapsed",
+                key="home_query_input",
+                value=st.session_state.get("transcribed_query", ""),
+            )
+        with search_col2:
+            render_voice_input_widget(lang=lang, widget_id="hero_search")
+        with search_col3:
+            submit_btn = st.button(
+                t("hero_search_button", lang),
+                type="primary",
+                key="btn_hero_submit",
+                use_container_width=True,
+            )
 
-        # Primary Chat Input Form (Submits on Enter key & Send button without duplicate triggers)
-        with st.form(key="hero_chat_form", clear_on_submit=False):
-            f_col1, f_col2 = st.columns([6, 1])
-            with f_col1:
-                home_query = st.text_input(
-                    t("hero_search_placeholder", lang),
-                    placeholder=t("hero_search_placeholder", lang),
-                    label_visibility="collapsed",
-                    key="home_query_input",
-                    value=st.session_state.get("transcribed_query", ""),
-                )
-            with f_col2:
-                submit_btn = st.form_submit_button(t("hero_search_button", lang), type="primary", use_container_width=True)
-
+        # Handle submission from either Search button click or Enter key in text input
+        submitted_text = None
         if submit_btn and home_query and home_query.strip():
-            if not st.session_state.get("voice_submitted_this_cycle"):
-                handle_query_submission(home_query.strip())
-                st.rerun()
+            submitted_text = home_query.strip()
+        elif home_query and home_query.strip() and home_query.strip() != st.session_state.get("last_submitted_query", ""):
+            submitted_text = home_query.strip()
+
+        if submitted_text and not st.session_state.get("voice_submitted_this_cycle"):
+            handle_query_submission(submitted_text)
+            st.rerun()
+
         st.session_state.voice_submitted_this_cycle = False
 
         # Quick Filter Pills Ribbon (Instant structured query triggers)

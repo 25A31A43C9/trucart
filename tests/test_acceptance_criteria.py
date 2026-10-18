@@ -207,6 +207,99 @@ class TestVoiceSearchAndChatPositionAcceptance(unittest.TestCase):
         self.assertEqual(len(st.session_state.messages), 2)
         self.assertEqual(st.session_state.messages[0]["content"], query)
 
+    def test_voice_query_places_text_into_home_query_input(self):
+        """
+        Verify that recognizing speech places the recognized text into the existing search field
+        (both st.session_state['home_query_input'] and transcribed_query).
+        """
+        st.session_state.messages = []
+        st.session_state["home_query_input"] = ""
+        st.session_state.transcribed_query = ""
+
+        query = "Find mobile phones under 40000"
+        voice_event = {"id": "rec_place_input_01", "transcript": query}
+
+        with patch("app.voice_input_widget", return_value=voice_event), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+
+        # Field must be populated with recognized text
+        self.assertEqual(st.session_state.get("home_query_input"), query)
+        self.assertEqual(st.session_state.get("transcribed_query"), query)
+        # Message was submitted and response produced
+        self.assertEqual(len(st.session_state.messages), 2)
+        self.assertEqual(st.session_state.messages[0]["content"], query)
+
+    def test_voice_query_find_mobile_phones_under_40000_grounding(self):
+        """
+        Verify that searching 'Find mobile phones under 40000' produces a grounded response
+        with zero hallucinated products and helpful department guidance.
+        """
+        st.session_state.messages = []
+        query = "Find mobile phones under 40000"
+        voice_event = {"id": "rec_mobile_01", "transcript": query}
+
+        with patch("app.voice_input_widget", return_value=voice_event), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+
+        self.assertEqual(len(st.session_state.messages), 2)
+        asst_turn = st.session_state.messages[1]["response"]
+        self.assertTrue(asst_turn.is_refusal)
+        self.assertEqual(len(asst_turn.recommended_products), 0)
+        self.assertIn("mobile", asst_turn.summary.lower())
+        self.assertTrue(any("Laptops" in asst_turn.summary or "Audio" in asst_turn.summary for _ in [1]))
+
+    def test_voice_query_find_laptops_under_40000_produces_genuine_results(self):
+        """
+        Verify that searching 'Find laptops under 40000' produces genuine catalogue product
+        VF-LAP-003 EduLite Chromebook 11 (price <= 40000) without fabricating products.
+        """
+        st.session_state.messages = []
+        query = "Find laptops under 40000"
+        voice_event = {"id": "rec_laptop_01", "transcript": query}
+
+        with patch("app.voice_input_widget", return_value=voice_event), \
+             patch("streamlit.rerun"):
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+
+        self.assertEqual(len(st.session_state.messages), 2)
+        asst_turn = st.session_state.messages[1]["response"]
+        self.assertFalse(asst_turn.is_refusal)
+        self.assertGreater(len(asst_turn.recommended_products), 0)
+        top_prod = asst_turn.recommended_products[0]
+        self.assertEqual(top_prod.sku, "VF-LAP-003")
+        self.assertEqual(top_prod.name, "EduLite Chromebook 11")
+        self.assertLessEqual(top_prod.price, 40000)
+
+    def test_multilingual_voice_locale_and_tooltips(self):
+        """
+        Verify voice widget configuration across English, Hindi, and Telugu.
+        """
+        # English
+        with patch("app.voice_input_widget") as mock_w:
+            app.render_voice_input_widget(lang="en", widget_id="hero")
+            args, kwargs = mock_w.call_args
+            self.assertEqual(kwargs["lang"], "en")
+            self.assertEqual(kwargs["voice_locale"], "en-IN")
+            self.assertEqual(kwargs["tooltip"], app.t("voice_input_tooltip", "en"))
+
+        # Hindi
+        with patch("app.voice_input_widget") as mock_w:
+            app.render_voice_input_widget(lang="hi", widget_id="hero")
+            args, kwargs = mock_w.call_args
+            self.assertEqual(kwargs["lang"], "hi")
+            self.assertEqual(kwargs["voice_locale"], "hi-IN")
+            self.assertEqual(kwargs["tooltip"], app.t("voice_input_tooltip", "hi"))
+
+        # Telugu
+        with patch("app.voice_input_widget") as mock_w:
+            app.render_voice_input_widget(lang="te", widget_id="hero")
+            args, kwargs = mock_w.call_args
+            self.assertEqual(kwargs["lang"], "te")
+            self.assertEqual(kwargs["voice_locale"], "te-IN")
+            self.assertEqual(kwargs["tooltip"], app.t("voice_input_tooltip", "te"))
+
 
 if __name__ == "__main__":
     unittest.main()

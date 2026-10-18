@@ -3,52 +3,59 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TrueCart Voice Input</title>
+    <title>TrueCart Voice Search</title>
     <style>
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
         }
-        body {
+        html, body {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: transparent;
             overflow: hidden;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 2px 0;
+            align-items: stretch;
+            justify-content: flex-start;
+            padding: 0;
+            width: 100%;
         }
         .trucart-voice-box {
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
+            align-items: stretch;
+            justify-content: flex-start;
+            gap: 3px;
             width: 100%;
         }
         .trucart-mic-btn {
+            width: 100%;
+            height: 42px;
             background: #FFFFFF;
             border: 1.5px solid #84CC16;
             color: #121316;
-            border-radius: 9999px;
-            padding: 6px 18px;
-            font-size: 0.84rem;
+            border-radius: 8px;
+            padding: 0 10px;
+            font-size: 0.83rem;
             font-weight: 700;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            box-shadow: 0 1px 4px rgba(132, 204, 22, 0.2);
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
             transition: all 0.2s ease;
             outline: none;
             user-select: none;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .trucart-mic-btn:hover:not(:disabled) {
             background: #F7FEE7;
             border-color: #65A30D;
-            box-shadow: 0 2px 8px rgba(132, 204, 22, 0.35);
+            box-shadow: 0 2px 6px rgba(132, 204, 22, 0.3);
         }
         .trucart-mic-btn:disabled {
             opacity: 0.65;
@@ -59,28 +66,31 @@
         .trucart-mic-btn.listening {
             background: #F7FEE7;
             border-color: #4D7C0F;
-            animation: tc-pulse 1.5s infinite;
+            animation: tc-pulse 1.4s infinite;
         }
         @keyframes tc-pulse {
             0% { box-shadow: 0 0 0 0 rgba(132, 204, 22, 0.6); }
-            70% { box-shadow: 0 0 0 8px rgba(132, 204, 22, 0); }
+            70% { box-shadow: 0 0 0 6px rgba(132, 204, 22, 0); }
             100% { box-shadow: 0 0 0 0 rgba(132, 204, 22, 0); }
         }
         .trucart-status {
-            font-size: 0.8rem;
+            font-size: 0.73rem;
             color: #4B4E54;
-            min-height: 1.25rem;
+            min-height: 1rem;
             text-align: center;
-            max-width: 95%;
-            word-break: break-word;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding: 0 2px;
         }
     </style>
 </head>
 <body>
     <div class="trucart-voice-box" id="voice-root">
-        <button id="mic-btn" class="trucart-mic-btn" type="button">
+        <button id="mic-btn" class="trucart-mic-btn" type="button" title="Click to speak your shopping search">
             <span id="mic-icon">🎤</span>
-            <span id="mic-label">Search with voice</span>
+            <span id="mic-label">Voice Search</span>
         </button>
         <div id="mic-status" class="trucart-status"></div>
     </div>
@@ -92,7 +102,7 @@
         var isListening = false;
         var isSubmitting = false;
         var currentLocale = "en-IN";
-        var currentTooltip = "Search with voice";
+        var currentTooltip = "Voice Search";
         var isProcessing = false;
         var readyAcknowledged = false;
 
@@ -115,8 +125,8 @@
         }
 
         function updateFrameHeight() {
-            var h = root.offsetHeight + 10;
-            sendMsg("streamlit:setFrameHeight", { height: Math.max(h, 54) });
+            var h = root.offsetHeight + 8;
+            sendMsg("streamlit:setFrameHeight", { height: Math.max(h, 44) });
         }
 
         // 1. Send componentReady immediately on script evaluation
@@ -150,6 +160,8 @@
                     isProcessing = !!args.is_processing;
                     if (isProcessing) {
                         btn.disabled = true;
+                        icon.innerText = "⏳";
+                        label.innerText = "Searching...";
                         status.innerHTML = "<span style='color:#737780;'>Processing query...</span>";
                     } else if (isSubmitting) {
                         isSubmitting = false;
@@ -174,16 +186,26 @@
 
         if (!SpeechRec) {
             btn.onclick = function() {
-                status.innerHTML = "<span style='color:#991B1B;'>⚠️ Browser speech recognition is not supported in this browser. Please use the search bar.</span>";
+                icon.innerText = "⚠️";
+                label.innerText = "Unsupported";
+                status.innerHTML = "<span style='color:#DC2626;'>⚠️ Speech recognition not supported in this browser. Use keyboard.</span>";
                 updateFrameHeight();
             };
             updateFrameHeight();
             return;
         }
 
-        recognition = new SpeechRec();
-        recognition.continuous = false;
-        recognition.interimResults = false;
+        try {
+            recognition = new SpeechRec();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+        } catch(e) {
+            btn.onclick = function() {
+                status.innerHTML = "<span style='color:#DC2626;'>⚠️ Speech initialization failed.</span>";
+                updateFrameHeight();
+            };
+            return;
+        }
 
         recognition.onstart = function() {
             isListening = true;
@@ -191,7 +213,7 @@
             btn.className = "trucart-mic-btn listening";
             icon.innerText = "🔴";
             label.innerText = "Listening...";
-            status.innerHTML = "<span style='color:#3F6212; font-weight:600;'>🟢 Listening in " + currentLocale + "... Speak your shopping query now.</span>";
+            status.innerHTML = "<span style='color:#3F6212; font-weight:600;'>🟢 Listening (" + currentLocale + ")... Speak now.</span>";
             updateFrameHeight();
         };
 
@@ -210,8 +232,21 @@
             btn.disabled = true;
             icon.innerText = "⏳";
             label.innerText = "Searching...";
-            status.innerHTML = "<span style='color:#3F6212; font-weight:700;'>✅ Transcribed: \\"" + cleanQuery.replace(/"/g, '&quot;') + "\\" &bull; Searching...</span>";
+            status.innerHTML = "<span style='color:#3F6212; font-weight:700;'>✅ Transcribed: \"" + cleanQuery.replace(/"/g, '&quot;') + "\" &bull; Searching...</span>";
             updateFrameHeight();
+
+            // Populate parent search input if directly accessible in DOM for instantaneous feedback
+            try {
+                var parentInputs = window.parent.document.querySelectorAll('input[type="text"]');
+                for (var i = 0; i < parentInputs.length; i++) {
+                    var inp = parentInputs[i];
+                    if (inp.placeholder && (inp.placeholder.indexOf('Describe') !== -1 || inp.placeholder.indexOf('budget') !== -1 || inp.placeholder.indexOf('आवश्यकता') !== -1 || inp.placeholder.indexOf('అభ్యర్థన') !== -1)) {
+                        inp.value = cleanQuery;
+                        inp.dispatchEvent(new Event('input', { bubbles: true }));
+                        break;
+                    }
+                }
+            } catch(e) {}
 
             // Automatic single submission to Python using Streamlit's official custom component protocol
             sendMsg("streamlit:setComponentValue", {
@@ -227,11 +262,13 @@
             isSubmitting = false;
             resetBtn();
             if (event.error === 'not-allowed' || event.error === 'permission-denied') {
-                status.innerHTML = "<span style='color:#991B1B;'>🚫 Microphone access denied. Allow microphone permission in browser settings.</span>";
+                icon.innerText = "🚫";
+                label.innerText = "Mic Denied";
+                status.innerHTML = "<span style='color:#DC2626;'>🚫 Mic permission denied. Allow mic in browser settings.</span>";
             } else if (event.error === 'no-speech') {
                 status.innerHTML = "<span style='color:#737780;'>No speech detected. Click mic to retry.</span>";
             } else {
-                status.innerHTML = "<span style='color:#991B1B;'>Speech error: " + event.error + "</span>";
+                status.innerHTML = "<span style='color:#DC2626;'>Speech error: " + event.error + "</span>";
             }
             updateFrameHeight();
         };
@@ -249,10 +286,12 @@
                 try { recognition.stop(); } catch(e) {}
             } else {
                 try {
+                    status.innerHTML = "<span style='color:#737780;'>Requesting microphone...</span>";
+                    updateFrameHeight();
                     recognition.lang = currentLocale;
                     recognition.start();
                 } catch(err) {
-                    status.innerHTML = "<span style='color:#991B1B;'>Could not start microphone: " + err.message + "</span>";
+                    status.innerHTML = "<span style='color:#DC2626;'>Could not start microphone: " + err.message + "</span>";
                     updateFrameHeight();
                 }
             }
