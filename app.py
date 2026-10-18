@@ -495,7 +495,15 @@ def handle_query_submission(query_text: str, is_voice: bool = False):
     st.session_state.transcribed_query = clean_text
     st.session_state.pending_search_query = clean_text
     st.session_state.messages.append({"role": "user", "content": clean_text})
-    response = engine.process_query(st.session_state.chat_session, clean_text)
+    try:
+        response = engine.process_query(st.session_state.chat_session, clean_text)
+    except Exception:
+        response = AssistantResponse(
+            summary=f"I encountered a momentary issue searching our catalogue for '{clean_text}'. Please try again.",
+            claims=[],
+            confidence=0.0,
+            is_refusal=True,
+        )
     st.session_state.last_search_results = response
     st.session_state.messages.append({"role": "assistant", "response": response})
     st.session_state.has_new_response_to_scroll = True
@@ -1265,7 +1273,7 @@ else:
         del st.query_params["vq"]
         vq_str = vq_val[0] if isinstance(vq_val, list) else str(vq_val)
         if vq_str.strip():
-            handle_query_submission(vq_str.strip())
+            handle_query_submission(vq_str.strip(), is_voice=True)
             st.rerun()
 
     render_top_navigation()

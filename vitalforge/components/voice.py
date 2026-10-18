@@ -27,6 +27,17 @@ def voice_input_widget(
     Renders browser speech recognition custom component.
     Returns None or a dict: {"id": str, "transcript": str}
     """
+    try:
+        from streamlit.runtime import get_instance
+        from streamlit.runtime.scriptrunner_utils.script_run_context import get_script_run_ctx
+        ctx = get_script_run_ctx()
+        if ctx is not None:
+            runtime = get_instance()
+            if hasattr(runtime, "component_registry"):
+                runtime.component_registry.register_component(_voice_input_component)
+    except Exception:
+        pass
+
     return _voice_input_component(
         lang=lang,
         voice_locale=voice_locale,

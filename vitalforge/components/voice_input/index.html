@@ -237,28 +237,16 @@
             status.innerHTML = "<span style='color:#3F6212; font-weight:700;'>✅ Transcribed: \"" + cleanQuery.replace(/"/g, '&quot;') + "\" &bull; Searching...</span>";
             updateFrameHeight();
 
-            // Populate parent search input if directly accessible in DOM for instantaneous feedback
-            try {
-                var parentInputs = window.parent.document.querySelectorAll('input[type="text"]');
-                for (var i = 0; i < parentInputs.length; i++) {
-                    var inp = parentInputs[i];
-                    if (inp.placeholder && (inp.placeholder.indexOf('Describe') !== -1 || inp.placeholder.indexOf('budget') !== -1 || inp.placeholder.indexOf('आवश्यकता') !== -1 || inp.placeholder.indexOf('అభ్యర్థన') !== -1)) {
-                        inp.value = cleanQuery;
-                        inp.dispatchEvent(new Event('input', { bubbles: true }));
-                        break;
-                    }
-                }
-            } catch(e) {}
-
             // Automatic single submission to Python using Streamlit's official custom component protocol
             sendMsg("streamlit:setComponentValue", {
+                apiVersion: 1,
                 value: {
                     id: String(Date.now()) + "_" + Math.floor(Math.random() * 1000000),
                     transcript: cleanQuery
                 }
             });
 
-            // Safety fallback: if Streamlit rerun takes longer or view transitions, reset searching state after 4s
+            // Safety fallback: if Streamlit rerun takes longer or view transitions, reset searching state after 3s
             setTimeout(function() {
                 if (isSubmitting) {
                     isSubmitting = false;
@@ -266,7 +254,7 @@
                     status.innerHTML = "";
                     updateFrameHeight();
                 }
-            }, 4000);
+            }, 3000);
         };
 
         recognition.onerror = function(event) {
@@ -293,7 +281,14 @@
         };
 
         btn.onclick = function() {
-            if (isProcessing || isSubmitting) return;
+            if (isProcessing) return;
+            if (isSubmitting) {
+                isSubmitting = false;
+                resetBtn();
+                status.innerHTML = "";
+                updateFrameHeight();
+                return;
+            }
             if (isListening) {
                 try { recognition.stop(); } catch(e) {}
             } else {
