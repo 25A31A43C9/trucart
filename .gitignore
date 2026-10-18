@@ -1,19 +1,90 @@
-# Python
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 
-# Environments & testing
-.pytest_cache/
-.coverage
-htmlcov/
-*.log
+# C extensions
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
 
-# Streamlit
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# Environment variables & local secrets
+.env
+.env.*
+!.env.example
+*.env
+*.env.*
+
+# Private keys, certificates, & credentials
+*.pem
+*.key
+*.pfx
+*.p12
+*.pkcs12
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+*service_account*.json
+*credentials*.json
+client_secrets.json
+
+# Local databases & user data stores
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Streamlit secrets
 .streamlit/secrets.toml
 
-# Databases & local user stores
-*.db
-data/*.db
+# Testing & code coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
 
+# Logs & temporary files
+*.log
+*.tmp
+*.temp
+
+# Operating System artifacts
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
